@@ -26,6 +26,12 @@ public class LoanService : ILoanService
         return loans.Select(ToResponse);
     }
 
+    public async Task<IEnumerable<LoanResponse>> GetForGearAsync(int gearId)
+    {
+        var loans = await _loans.GetForGearAsync(gearId);
+        return loans.Select(ToResponse);
+    }
+
     public LoanPolicyResponse GetPolicy() => new() { MaxLoanDays = _policy.MaxLoanDays };
     public async Task<LoanResponse> CreateAsync(CreateLoanRequest request, int memberId)
     {

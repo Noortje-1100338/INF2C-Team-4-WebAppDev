@@ -25,7 +25,7 @@ public class LoanRepository : ILoanRepository
     public async Task<List<Loan>> GetActiveAsync() => await LoansWithDetails().Where(l => l.ReturnedAt == null).ToListAsync();
 
     public async Task<Loan?> GetActiveForGearAsync(int gearId) => await LoansWithDetails().FirstOrDefaultAsync(l => l.GearId == gearId && l.ReturnedAt == null);
-
+    public async Task<List<Loan>> GetForGearAsync(int gearId) => await LoansWithDetails().Where(l => l.GearId == gearId).OrderByDescending(l => l.StartDate).ToListAsync();
     public async Task<bool> HasOverdueLoanAsync(int memberId, DateTime now) => await _context.Loans.AnyAsync(l => l.MemberId == memberId && l.ReturnedAt == null && l.DueDate < now);
 
     public async Task<int> CountLateReturnsSinceAsync(int memberId, DateTime since) => await _context.Loans.CountAsync(l => l.MemberId == memberId && l.ReturnedAt != null

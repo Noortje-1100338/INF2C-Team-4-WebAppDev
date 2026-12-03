@@ -59,3 +59,9 @@ export async function getLoanPolicy(): Promise<LoanPolicy> {
     if (!res.ok) throw new Error(`Kon de lening policy niet ophalen: ${res.statusText}`);
     return res.json();
 }
+
+export async function getLoansForGear(gearId: number): Promise<Loan[]> {
+    const res = await fetch(`${API_BASE}/gear/${gearId}`, { credentials: 'include'});
+    if (!res.ok) throw new Error('Kon de uitleen geschiedenis van dit item niet ophalen');
+    return res.json();
+}
