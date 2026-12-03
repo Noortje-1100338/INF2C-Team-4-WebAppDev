@@ -111,6 +111,7 @@ function ReportsForm({ onCancel, onSaved}: ReportsFormProps) {
 
                     <Button
                         type="button"
+                        variant="secondary"
                         className="add-encounter-button"
                         onClick={addEncounter}
                     >
@@ -143,6 +144,7 @@ function ReportsForm({ onCancel, onSaved}: ReportsFormProps) {
                             </label>
                             <select
                                 id={`creature-${encounter.key}`}
+                                autoFocus
                                 value={encounter.creatureId}
                                 onChange={(event) =>
                                     updateEncounter(
