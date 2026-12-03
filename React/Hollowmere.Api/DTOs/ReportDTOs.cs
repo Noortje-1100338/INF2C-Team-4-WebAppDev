@@ -23,7 +23,6 @@ public class EncounterResponse
 
 public class CreateReportRequest
 {
-    public int WriterId { get; set; }
     public int RegionId { get; set; }
     public string DepartureDate { get; set; } = string.Empty;
     public string Text { get; set; } = string.Empty;

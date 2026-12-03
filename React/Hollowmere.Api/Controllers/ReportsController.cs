@@ -1,11 +1,14 @@
 using Hollowmere.Api.DTOs;
 using Hollowmere.Api.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace Hollowmere.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize]
 public class ReportsController : ControllerBase
 {
     private readonly IReportService _reports;
@@ -17,21 +20,28 @@ public class ReportsController : ControllerBase
 
     [HttpGet]
     public async Task<ActionResult<List<ReportResponse>>> GetAll()
-        => Ok(await _reports.GetAllAsync());
+        => Ok(await _reports.GetAllAsync(GetMemberId()));
 
     
     [HttpGet("{id:int}")]
     public async Task<ActionResult<ReportResponse>> GetById(int id)
     {
-        var report = await _reports.GetIdByAsync(id);
+        var report = await _reports.GetIdByAsync(id, GetMemberId());
         return report is null? NotFound() : Ok(report);
     }
 
     [HttpPost]
     public async Task<ActionResult<ReportResponse>> Create(CreateReportRequest request)
     {
-        var created = await _reports.CreateAsync(request);
-        return CreatedAtAction(nameof(GetById), new { id = created.Id}, created);
+        try
+        {
+            var created = await _reports.CreateAsync(request, GetMemberId());
+            return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
     }
 
     [HttpPatch("{id:int}")]
@@ -39,11 +49,23 @@ public class ReportsController : ControllerBase
     {
         if (request.Status != "filed")
         {
-            return BadRequest();
+            return BadRequest(new { message = "Een rapport kan alleen gefiled worden"});
         }
+        
+        try 
+        {
+            var filed = await _reports.FileAsync(id, GetMemberId());
+            return filed is null ? NotFound() : Ok(filed);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
 
-        var filed = await _reports.FileAsync(id);
-        return filed is null ? NotFound() : Ok(filed);
+    private int GetMemberId()
+    {
+        return int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
     }
 }
 

@@ -1,27 +1,30 @@
-import { Link, useLocation} from "react-router";
-import type { Report } from '../components/archive/reports';
-import "./reportDetailsPage.css";
+import { Link, useParams } from "react-router";
+import { useFetch } from "../hooks/useFetch"
+import { useAuthContext  } from "../context/authContext";
+import { getReport } from "../services/reportRepository";
+import "./reportDetailsPage.css"
 
 function ReportDetailsPage() {
+    const { reportId } = useParams();
+    const { user } = useAuthContext();
+    const { data: report, loading, error } = useFetch(
+        () => getReport(Number(reportId)),
+        [reportId]
+    );
 
-    // Haalt het gekozen rapport op (op wat er is geklikt)
-    const location = useLocation();
+    if (loading) {
+        return <p>Rapport Laden...</p>
+    }
 
-    // Haalt de gegevens van de gekozen rapport op
-    const report = (
-        location.state as { report?: Report } | null
-        )?.report;
-
-    // foutmelding als er geen rapport is
     if (!report) {
         return (
             <main className="report-details-page">
                 <h1>Report not found</h1>
                 <p>
-                    Open a report from the archive to view its details.
+                    {error ?? "Open a report from the archive to view its details."}
                 </p>
-                <Link to="/archive"className="back-to-archive">
-                    ← Back to Archive
+                <Link to="/archive" className="back-to-archive">
+                    Back to Archive   
                 </Link>
             </main>
         );
@@ -40,7 +43,7 @@ function ReportDetailsPage() {
                             ARCHIVE/REPORT
                         </p>
                         <h1>{report.description}</h1>
-                        <p>Written by: {report.writtenBy ?? "You"}</p>
+                        <p>Written by: {report.writerId === user?.id ? "You" : report.writtenBy}</p>
                     </div>
 
                     <span
