@@ -8,7 +8,7 @@ import ReportDetailsPage from "./pages/reportDetailsPage";
 import AuthPage from "./pages/auth/authPage";
 import "./global.css";
 import {useState, useEffect} from "react";
-import { Home, Sword, ScrollText, Trees, BookOpen, Bug, ChevronLeft, ChevronRight, X } from "lucide-react";
+import { Home, Sword, ScrollText, Trees, ChevronLeft, ChevronRight, X } from "lucide-react";
 import GearDetailPage from "./pages/detailGear/gearDetailPage";
 import { ToastProvider } from "./context/toastContext";
 import { useNavigate, Navigate } from "react-router";
