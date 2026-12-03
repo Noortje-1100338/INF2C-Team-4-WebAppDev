@@ -62,7 +62,7 @@ function GearDetailPage() {
                 <GearDetailImage gear={gear} />
                 <GearDetailInfo gear={gear} onLoanClick={loanModal.openModal} onReturnClick={returnModal.openModal} onRetireClick={retireModal.openModal} />
             </div>
-            <GearDetailTabs />
+            <GearDetailTabs gear={gear} />
 
             <Modal isOpen={loanModal.isOpen}
                 onClose={loanModal.closeModal}

@@ -25,6 +25,13 @@ public class LoanController : ControllerBase
         return Ok(loans);
     }
 
+    [HttpGet("gear/{gearId}")]
+    public async Task<IActionResult> GetForGear(int gearId)
+    {
+        var loans = await _service.GetForGearAsync(gearId);
+        return Ok(loans);
+    }
+
     [HttpPost]
     public async Task<IActionResult> Create(CreateLoanRequest request)
     {
