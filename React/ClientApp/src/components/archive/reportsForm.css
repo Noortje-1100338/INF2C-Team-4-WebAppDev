@@ -32,6 +32,7 @@
 
 .report-form input[type="text"],
 .report-form input[type="date"],
+.report-form, select,
 .report-form textarea {
     width: 100%;
     padding: 0.75rem 0.85rem;
@@ -46,6 +47,7 @@
 
 .report-form input[type="text"]:focus,
 .report-form input[type="date"]:focus,
+.report-form select:focus,
 .report-form textarea:focus {
     border-color: var(--color-primary);
     box-shadow: 0 0 0 2px rgba(138, 59, 44, 0.12);

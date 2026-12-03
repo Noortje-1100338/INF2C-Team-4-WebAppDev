@@ -1,18 +1,30 @@
-// slaat 1 ontmoeting op
 export interface Encounter {
-    id: string;
+    id: number;
+    creatureId: number;
     creature: string;
     outcome: string;
 }
 
-// Slaat 1 rapport op
 export interface Report {
-    id: string;
+    id: number;
+    writerId: number;
+    writtenBy: string;
+    regionId: number;
     region: string;
     departureDate: string;
     description: string;
     status: "draft" | "filed";
-    writtenBy?: string;
     encounters: Encounter[];
-
 }
+
+export interface Region {
+    id: number;
+    name: string;
+}
+
+export interface Creature {
+    id: number;
+    name: string;
+    region: string;
+}
+

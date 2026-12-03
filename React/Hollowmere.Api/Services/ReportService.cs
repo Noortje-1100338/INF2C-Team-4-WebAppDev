@@ -19,38 +19,52 @@ public class ReportService : IReportService
     }
 
     
-    public async Task<List<ReportResponse>> GetAllAsync()
+    public async Task<List<ReportResponse>> GetAllAsync(int memberId)
     {
         var reports = await _reports.GetAllAsync();
-        return reports.Select(ToResponse).ToList();
+        return reports
+            .Where(r => CanSee(r, memberId))
+            .Select(ToResponse)
+            .ToList();
     }
 
 
-    public async Task<ReportResponse?> GetIdByAsync(int id)
+    public async Task<ReportResponse?> GetIdByAsync(int id, int memberId)
     {
         var report = await _reports.GetIdByAsync(id);
-        return report is null ? null : ToResponse(report);
+        if (report is null || !CanSee(report, memberId))
+        {
+            return null;
+        }
+        return ToResponse(report);
     }
 
     
-    public async Task<ReportResponse> CreateAsync(CreateReportRequest request)
+    public async Task<ReportResponse> CreateAsync(CreateReportRequest request, int memberId)
     {
+        var reports = await _reports.GetAllAsync();
+        if (reports.Any(r => r.WriterId == memberId && r.Status == Draft))
+        {
+            throw new InvalidOperationException(
+                "Je hebt nog een concept. FIle dat rapport eerst even voordat je een nieuw rapport begint.");
+        }
+
         var report = new Report
         {
-            WriterId = request.WriterId,
+            WriterId = memberId,
             RegionId = request.RegionId,
             DepartureDate = request.DepartureDate,
             Text = request.Text,
             Status = Draft,
             Encounters = request.Encounters
-                .Select(e => new Encounter 
-                {
-                    CreatureId = e.CreatureId,
-                    Outcome = e.Outcome
-                })
-                .ToList()
+                    .Select(e => new Encounter 
+                    {
+                        CreatureId = e.CreatureId,
+                        Outcome = e.Outcome
+                    })
+                    .ToList()
         };
-        
+
         _reports.Add(report);
         await _reports.SaveChangesAsync();
 
@@ -59,12 +73,17 @@ public class ReportService : IReportService
     }
 
     
-    public async Task<ReportResponse?> FileAsync(int id)
+    public async Task<ReportResponse?> FileAsync(int id, int memberId)
     {
         var report = await _reports.GetIdByAsync(id);
-        if (report is null)
+        if (report is null || !CanSee(report, memberId))
         {
             return null;
+        }
+
+        if (report.WriterId != memberId)
+        {
+            throw new InvalidOperationException("Alleen de schrijver kan dit rapport filen.");
         }
 
         if (report.Status == Draft)
@@ -77,6 +96,9 @@ public class ReportService : IReportService
         return ToResponse(report);
 
     }
+
+    private static bool CanSee(Report report, int memberId)
+        => report.Status == Filed || report.WriterId == memberId;
 
     
     private static ReportResponse ToResponse(Report report) => new()
