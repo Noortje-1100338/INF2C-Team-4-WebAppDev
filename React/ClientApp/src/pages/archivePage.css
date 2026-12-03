@@ -138,7 +138,24 @@
 }
 
 .report-icon-button:hover {
-    
+    color: var(--color-text);
+    border-color: var(--color-text-muted);
+    background-color: var(--color-bg-subtle);
+}
+
+.report-icon-button--danger:hover {
+    color: var(--color-danger);
+    border-color: var(--color-danger);
+}
+
+.report-icon-button:focus-visible {
+    outline: 3px solid var(--color-primary-light);
+    outline-offset: 2px;
+}
+
+.confirm-text {
+    margin: 0;
+    color: var(--color-text);
 }
 
 @media (max-width: 600px) {
