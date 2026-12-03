@@ -95,3 +95,28 @@ export async function fileReport(id: number): Promise<Report> {
     const raw: ReportResponse = await res.json();
     return toReport(raw);
 }
+
+export async function updateReport(id: number, data: NewReport): Promise<Report> {
+    const res = await fetch(`${API_BASE}/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json'},
+        credentials: 'include',
+        body: JSON.stringify({
+            regionId: data.regionId,
+            departuredate: data.departureDate,
+            text: data.description,
+            encounters: data.encounters,
+        }),
+    });
+    if (!res.ok) throw await errorFrom(res, 'Rapport bijwerken mislukt');
+    const raw: ReportResponse = await res.json(); 
+    return toReport(raw);
+}
+
+export async function deleteReport(id: number): Promise<void> {
+    const res = await fetch(`${API_BASE}/${id}`, {
+        method: 'DELETE',
+        credentials: 'include',
+    });
+    if (!res.ok) throw await errorFrom(res, 'Rapport verwijderen mislukt');
+}

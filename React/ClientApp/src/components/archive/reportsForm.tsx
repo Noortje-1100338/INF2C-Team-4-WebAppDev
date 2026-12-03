@@ -3,6 +3,7 @@ import { useState } from "react";
 import Button from "../ui/button/button"
 import "../archive/reportsForm.css"
 import type { NewReport } from "../../services/reportRepository";
+import type { Report } from "./reports";
 import { getRegions, getCreatures } from "../../services/lookupRepository";
 import { useFetch } from "../../hooks/useFetch";
 
@@ -14,20 +15,31 @@ interface EncounterRow {
 }
 
 interface ReportsFormProps {
+    report?: Report;
     onCancel: () => void;
     onSaved: (values: NewReport) => void;
 }
 
-function ReportsForm({ onCancel, onSaved}: ReportsFormProps) {
-    const [encounters, setEncounters] = useState<EncounterRow[]>([]);
+function ReportsForm({ report, onCancel, onSaved}: ReportsFormProps) {
+    const [regionId, setRegionId] = useState(report ? String(report.regionId) : "");
+    const [encounters, setEncounters] = useState<EncounterRow[]>(
+        (report?.encounters ?? []).map((encounter) => ({
+            key: crypto.randomUUID(),
+            creatureId: String(encounter.creatureId),
+            outcome: encounter.outcome,
+        }))
+    );
+    const [newEncounterKey, setNewEncounterKey] = useState<string | null>(null);
     const { data: regions} = useFetch(getRegions, []);
     const { data: creatures } = useFetch(getCreatures, []);
 
     function addEncounter() {
+        const key = crypto.randomUUID();
+        setNewEncounterKey(key);
         setEncounters((currentEncounters) => [
             ...currentEncounters,
             {
-                key: crypto.randomUUID(),
+                key,
                 creatureId: "",
                 outcome: "",
             },
@@ -48,7 +60,7 @@ function ReportsForm({ onCancel, onSaved}: ReportsFormProps) {
     function removeEncounter(key: string) {
         setEncounters((currentEncounters) => 
             currentEncounters.filter((encounter) => encounter.key !== key) 
-    );
+        );
     }
 
     function handleSubmit(event: React.SyntheticEvent<HTMLFormElement>) {
@@ -73,15 +85,22 @@ function ReportsForm({ onCancel, onSaved}: ReportsFormProps) {
 
     return (
         <form className="report-form" onSubmit={handleSubmit}>
+            
             <div className="form-group">
                 <label htmlFor="reportRegion">Region</label>
-                <select id="reportRegion" name="regionId" required defaultValue="">
-                    <option value="" disabled>Kies een regio</option>
-                    {(regions ?? []).map((region) => (
-                        <option key={region.id} value={region.id}>
-                            {region.name}
-                        </option>
-                    ))}
+                <select 
+                id="reportRegion" 
+                name="regionId" 
+                required 
+                value={regionId}
+                onChange={(event) => setRegionId(event.target.value)}
+            >
+                <option value="" disabled>Kies een regio</option>
+                {(regions ?? []).map((region) => (
+                    <option key={region.id} value={region.id}>
+                        {region.name}
+                    </option>
+                ))}
                 </select>
             </div>
 
@@ -91,6 +110,7 @@ function ReportsForm({ onCancel, onSaved}: ReportsFormProps) {
                     type="date"
                     id="departureDate"
                     name="departureDate"
+                    defaultValue={report?.departureDate}
                     required
                 />
             </div>
@@ -100,6 +120,7 @@ function ReportsForm({ onCancel, onSaved}: ReportsFormProps) {
                 <textarea
                     id="reportDescription"
                     name="description"
+                    defaultValue={report?.description}
                     placeholder="Beschrijf wat er tijdens de expeditie gebeurde..."
                     required
                 />
@@ -144,7 +165,7 @@ function ReportsForm({ onCancel, onSaved}: ReportsFormProps) {
                             </label>
                             <select
                                 id={`creature-${encounter.key}`}
-                                autoFocus
+                                autoFocus={encounter.key === newEncounterKey}
                                 value={encounter.creatureId}
                                 onChange={(event) =>
                                     updateEncounter(
@@ -185,7 +206,7 @@ function ReportsForm({ onCancel, onSaved}: ReportsFormProps) {
             </section>
 
             <div className="modal-actions">
-                <Button type="submit">Draft Opslaan</Button>
+                <Button type="submit">{report ? "Opslaan" : "Draft Opslaan"}</Button>
 
                 <Button
                     type="button"
