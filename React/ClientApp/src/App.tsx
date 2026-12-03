@@ -19,8 +19,6 @@ const navItems = [
   { to: "/armory", label: "Armory", icon: Sword },
   { to: "/quest", label: "Quests", icon: ScrollText },
   { to: "/archive", label: "Archive", icon: Trees },
-  { to: "/gear", label: "Gear", icon: BookOpen },
-  { to: "/bugs", label: "Bugs", icon: Bug }
 ];
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
