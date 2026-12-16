@@ -87,7 +87,10 @@ function QuestCard({
   onTransfer,
 }: QuestCardProps) {
   const [newLeaderId, setNewLeaderId] = useState<number | null>(null);
-  const leader = questMembers.find((member) => member.id === quest.leaderId);
+  const leader =
+    quest.leaderId === currentMember.id
+      ? currentMember
+      : questMembers.find((member) => member.id === quest.leaderId);
   const creature = getCreature(quest.creatureId);
   const confirmedRequests = quest.requests.filter(
     (request) => request.confirmed,
@@ -193,9 +196,12 @@ function QuestCard({
           ) : (
             <ul>
               {quest.requests.map((request) => {
-                const member = questMembers.find(
-                  (candidate) => candidate.id === request.memberId,
-                );
+                const member =
+                  request.memberId === currentMember.id
+                    ? currentMember
+                    : questMembers.find(
+                        (candidate) => candidate.id === request.memberId,
+                      );
                 const canJoin =
                   !creature?.dangerous || Boolean(member?.trained);
 
