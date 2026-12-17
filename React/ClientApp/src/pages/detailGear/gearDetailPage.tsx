@@ -72,7 +72,7 @@ function GearDetailPage() {
           onRetireClick={retireModal.openModal}
         />
       </div>
-      <GearDetailTabs />
+      <GearDetailTabs gear={gear} />
 
       <Modal
         isOpen={loanModal.isOpen}
