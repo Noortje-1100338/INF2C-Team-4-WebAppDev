@@ -170,7 +170,7 @@ public static class DbSeeder
     {
         new GearItem { 
             Id = 1, Name = "Hennep touw", 
-            Kind = "Rope",
+            Kind = GearKinds.Rope,
             Condition = GearConditions.Good,
             Description = "Een stevig touw van hennep.",
             Dangerous = false,
@@ -179,7 +179,7 @@ public static class DbSeeder
         },
         new GearItem { 
             Id = 2, Name = "IJzeren zwaard", 
-            Kind = "Sword",
+            Kind = GearKinds.Sword,
             Condition = GearConditions.Good,
             Description = "Een scherp zwaard van ijzer.",
             Dangerous = true,
@@ -188,7 +188,7 @@ public static class DbSeeder
         },
         new GearItem { 
             Id = 3, Name = "Houten schild", 
-            Kind = "Shield",
+            Kind = GearKinds.Shield,
             Condition = GearConditions.Worn,
             Description = "Een stevig schild van hout.",
             Dangerous = true,
@@ -197,7 +197,7 @@ public static class DbSeeder
         },
         new GearItem { 
             Id = 4, Name = "IJzeren helm", 
-            Kind = "Helmet",
+            Kind = GearKinds.Helmet,
             Condition = GearConditions.New,
             Description = "Een beschermende helm van ijzer.",
             Dangerous = true,
@@ -206,7 +206,7 @@ public static class DbSeeder
         },
         new GearItem { 
             Id = 5, Name = "IJzeren harnas", 
-            Kind = "Armor",
+            Kind = GearKinds.Armor,
             Condition = GearConditions.Good,
             Description = "Een beschermend harnas van ijzer.",
             Dangerous = false,

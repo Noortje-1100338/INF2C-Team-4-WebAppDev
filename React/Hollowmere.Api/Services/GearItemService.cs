@@ -52,7 +52,10 @@ public class GearItemService : IGearItemService
         var member = await _members.GetIdByAsync(memberId);
         if (member is null or { Quartermaster: false })
             throw new InvalidOperationException("Alleen kwartiermeesters kunnen uitrusting toevoegen.");
-
+        if (!GearKinds.IsValid(request.Kind))
+            throw new InvalidOperationException("Kies een geldige soort uitrusting.");
+        if (!GearConditions.IsValid(request.Condition))
+            throw new InvalidOperationException("Kies een geldige toestand van de uitrusting.");
         var imageUrl = string.IsNullOrEmpty(request.ImageUrl)
             ? string.Empty
             : await SaveImageAsync(request.ImageUrl);

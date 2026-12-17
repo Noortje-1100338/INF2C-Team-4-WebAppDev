@@ -1,6 +1,7 @@
 import type { GearItem } from "../../../services/gearRepository";
 import "./gearDetailInfo.css";
 import Button from "../../ui/button/button";
+import { gearKindLabels, gearConditionLabels } from "../../../constants/gearLabels";
 import { ArrowRight, ShieldCheck, ShieldAlert} from "lucide-react";
 import { useAuthContext } from "../../../context/authContext";
 
@@ -9,14 +10,6 @@ interface GearDetailInfoProps {
     onLoanClick: () => void;
     onReturnClick: () => void;
     onRetireClick: () => void;
-}
-
-
-const conditionLabels: Record<string, string> = {
-    new: "Nieuw",
-    good: "Goed",
-    worn: "Versleten",
-    damaged: "Beschadigd",
 }
 
 function GearDetailInfo({ gear, onLoanClick, onReturnClick, onRetireClick }: GearDetailInfoProps) {
@@ -32,12 +25,12 @@ function GearDetailInfo({ gear, onLoanClick, onReturnClick, onRetireClick }: Gea
             <dl className="gear-detail-facts">
                 <div className="gear-detail-fact">
                     <dt>Soort</dt>
-                    <dd>{gear.kind}</dd>
+                    <dd>{gearKindLabels[gear.kind] ?? gear.kind}</dd>
                 </div>
 
                 <div className="gear-detail-fact">
                     <dt>Toestand</dt>
-                    <dd>{conditionLabels[gear.condition] ?? gear.condition}</dd>
+                    <dd>{gearConditionLabels[gear.condition] ?? gear.condition}</dd>
                 </div>
 
                 <div className="gear-detail-fact">

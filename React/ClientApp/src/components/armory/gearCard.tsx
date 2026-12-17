@@ -2,6 +2,7 @@ import type { GearItem } from "../../services/gearRepository"
 import Badge from "../ui/badge/badge"
 import Card from "../ui/card/card"
 import "./gearCard.css"
+import { gearKindLabels, gearConditionLabels } from "../../constants/gearLabels"
 import PlaceholderImage from "../ui/placeholderImage/placeholderImage"
 import { Link } from "react-router"
 
@@ -17,7 +18,7 @@ function GearCard({ gear }: GearCardProps) {
         <Card className={`gear-card${isAvailable? "" : " gear-card--unavailable"}`}>
             <div className="gear-card-top">
                 <span className="gear-card-label">
-                    {gear.kind}
+                    {gearKindLabels[gear.kind] || gear.kind}
                 </span>
 
                 <span className="gear-card-column-badge">
@@ -50,7 +51,7 @@ function GearCard({ gear }: GearCardProps) {
             <dl className="gear-card-facts">
                 <div className="gear-card-fact">
                     <dt>Toestand</dt>
-                    <dd>{gear.condition}</dd>
+                    <dd>{gearConditionLabels[gear.condition] ?? gear.condition}</dd>
                 </div>
                 <div className="gear-card-fact gear-card-fact-end">
                     <dt>Status</dt>

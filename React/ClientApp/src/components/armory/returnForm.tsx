@@ -2,6 +2,7 @@ import { useState } from "react";
 import Button from "../ui/button/button";
 import { returnLoan, type Loan } from "../../services/loanRepository";
 import useToast from "../../hooks/useToast";
+import { gearConditionLabels } from "../../constants/gearLabels";
 import "./gearForm.css";
 
 interface ReturnFormProps {
@@ -11,12 +12,7 @@ interface ReturnFormProps {
     onReturned: (loan: Loan) => void;
 }
 
-const conditions = [
-    { value: "new", label: "Nieuw" },
-    { value: "good", label: "Goed" },
-    { value: "worn", label: "Versleten" },
-    { value: "damaged", label: "Beschadigd" },
-]
+const conditions = Object.entries(gearConditionLabels).map(([value, label]) => ({ value, label }));
 
 function ReturnForm({ loanId, currentCondition, onCancel, onReturned }: ReturnFormProps) {
     const [isLoading, setIsLoading] = useState(false);

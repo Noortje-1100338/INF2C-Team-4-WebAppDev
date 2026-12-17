@@ -1,6 +1,7 @@
 import Button from "../ui/button/button";
 import { saveGearItem, type GearItem } from "../../services/gearRepository";
 import "./gearForm.css";
+import { gearKindLabels, gearConditionLabels } from "../../constants/gearLabels";
 import { useState } from "react";
 import useToast from "../../hooks/useToast";
 
@@ -63,24 +64,19 @@ function GearForm({ onCancel, onSaved }: GearFormProps) {
                 <label htmlFor="gearKind">Soort</label>
                 <select id="gearKind" name="kind" defaultValue="" required>
                     <option value="">Kies een soort</option>
-                    <option value="rope">Touw</option>
-                    <option value="lantern">Lantaarn</option>
-                    <option value="sword">Zwaard</option>
-                    <option value="shield">Schild</option>
-                    <option value="crossbow">Kruisboog</option>
-                    <option value="lockpick">Sloten opener</option>
-                    <option value="beartrap">Beerval</option>
+                    {Object.entries(gearKindLabels).map(([value, label]) => (
+                        <option key={value} value={value}>{label}</option>
+                    ))}
                 </select>
             </div>
 
             <div className="form-group">
-                <label htmlFor="gearCondition">Toestand</label>
+                <label htmlFor="gearCondition">Condition</label>
                 <select id="gearCondition" name="condition" defaultValue="" required>
-                    <option value="">Kies een toestand</option>
-                    <option value="new">Nieuw</option>
-                    <option value="good">Goed</option>
-                    <option value="worn">Versleten</option>
-                    <option value="damaged">Beschadigd</option>
+                    <option value="">Choose a condition</option>
+                    {Object.entries(gearConditionLabels).map(([value, label]) => (
+                        <option key={value} value={value}>{label}</option>
+                    ))}
                 </select>
             </div>
 
