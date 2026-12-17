@@ -1,13 +1,16 @@
 using Hollowmere.Api.Data;
 using Hollowmere.Api.DTOs;
 using Hollowmere.Api.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 
 namespace Hollowmere.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize]
 public class QuestController : BaseController
 {
   public QuestController(AppDbContext context) : base(context)
@@ -45,7 +48,8 @@ public class QuestController : BaseController
       return BadRequest("A valid departure date is required.");
     }
 
-    var leader = await Context.Members.FindAsync(request.LeaderId);
+    var leaderId = GetMemberId();
+    var leader = await Context.Members.FindAsync(leaderId);
     if (leader == null)
     {
       return BadRequest("The specified leader does not exist.");
@@ -68,7 +72,7 @@ public class QuestController : BaseController
 
     var quest = new Quest
     {
-      LeaderId = request.LeaderId,
+      LeaderId = leaderId,
       Village = request.Village,
       AreaDescription = request.AreaDescription,
       CreatureId = request.CreatureId,
@@ -99,7 +103,13 @@ public class QuestController : BaseController
       return NotFound();
     }
 
-    var validationError = await ValidateQuestRequest(request);
+    var memberId = GetMemberId();
+    if (quest.LeaderId != memberId)
+    {
+      return Forbid();
+    }
+
+    var validationError = await ValidateQuestRequest(request, memberId);
     if (validationError != null)
     {
       return BadRequest(validationError);
@@ -129,7 +139,6 @@ public class QuestController : BaseController
       }
     }
 
-    quest.LeaderId = request.LeaderId;
     quest.Village = request.Village;
     quest.AreaDescription = request.AreaDescription;
     quest.CreatureId = request.CreatureId;
@@ -151,15 +160,22 @@ public class QuestController : BaseController
       return NotFound();
     }
 
+    if (quest.LeaderId != GetMemberId())
+    {
+      return Forbid();
+    }
+
     Context.Quests.Remove(quest);
     await Context.SaveChangesAsync();
 
     return NoContent();
   }
 
-  private async Task<string?> ValidateQuestRequest(CreateQuestRequest request)
+  private async Task<string?> ValidateQuestRequest(
+    CreateQuestRequest request,
+    int memberId)
   {
-    var leader = await Context.Members.FindAsync(request.LeaderId);
+    var leader = await Context.Members.FindAsync(memberId);
     if (leader == null)
     {
       return "The specified leader does not exist.";
@@ -182,4 +198,8 @@ public class QuestController : BaseController
     return null;
   }
 
+  private int GetMemberId()
+  {
+    return int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+  }
 }

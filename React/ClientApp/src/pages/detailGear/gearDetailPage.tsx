@@ -10,11 +10,7 @@ import GearDetailHeader from "../../components/armory/detail/gearDetailHeader";
 import GearDetailImage from "../../components/armory/detail/gearDetailImage";
 import GearDetailInfo from "../../components/armory/detail/gearDetailInfo";
 import GearDetailTabs from "../../components/armory/detail/gearDetailTabs";
-import {
-  getGearItem,
-  type GearItem,
-  type GearItem,
-} from "../../services/gearRepository";
+import { getGearItem, type GearItem } from "../../services/gearRepository";
 import RetireForm from "../../components/armory/retireForm";
 import "./gearDetailPage.css";
 
@@ -77,7 +73,7 @@ function GearDetailPage() {
           onRetireClick={retireModal.openModal}
         />
       </div>
-      <GearDetailTabs gear={gear} />
+      <GearDetailTabs />
 
       <Modal
         isOpen={loanModal.isOpen}

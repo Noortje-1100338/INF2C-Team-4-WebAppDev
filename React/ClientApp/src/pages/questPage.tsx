@@ -4,6 +4,7 @@ import QuestForm from "../components/quest/questForm";
 import QuestOverview from "../components/quest/questOverview";
 import useModal from "../hooks/useModal";
 import { useEffect, useState } from "react";
+import { useAuthContext } from "../context/authContext";
 import {
   createQuest as createQuestRequest,
   deleteQuest as deleteQuestRequest,
@@ -14,6 +15,7 @@ import {
   updateQuest as updateQuestRequest,
   type Quest,
   type QuestDetails,
+  type QuestMember,
 } from "../services/questRepository";
 import "./questPage.css";
 
@@ -31,6 +33,7 @@ function findCreature(creatureId: number | null) {
 }
 
 function QuestPage() {
+  const { user } = useAuthContext();
   const { isOpen, openModal, closeModal } = useModal();
   const [questState, setQuestState] = useState<{
     quests: Quest[];
@@ -62,20 +65,24 @@ function QuestPage() {
     };
   }, []);
 
-  const [currentMemberId, setCurrentMemberId] = useState(7);
   const [editingQuest, setEditingQuest] = useState<Quest | null>(null);
   const [notice, setNotice] = useState("");
-  const currentMember = questMembers.find(
-    (member) => member.id === currentMemberId,
-  );
   const quests = questState.quests;
   const loadError = questState.error;
 
-  if (!currentMember) {
-    return <main className="quest-page">Lid niet gevonden.</main>;
+  if (!user) {
+    return <main className="quest-page">Je moet ingelogd zijn.</main>;
   }
 
-  const activeMember = currentMember;
+  const activeMember: QuestMember = {
+    id: user.id,
+    name: user.name,
+    trained: user.trained,
+  };
+  const findMember = (memberId: number) =>
+    memberId === activeMember.id
+      ? activeMember
+      : questMembers.find((member) => member.id === memberId);
 
   function updateQuests(newQuests: Quest[]): string | null {
     try {
@@ -129,9 +136,7 @@ function QuestPage() {
       if (
         creature?.dangerous &&
         confirmedRequests.some((request) => {
-          const member = questMembers.find(
-            (candidate) => candidate.id === request.memberId,
-          );
+          const member = findMember(request.memberId);
           return !member?.trained;
         })
       ) {
@@ -151,7 +156,6 @@ function QuestPage() {
     try {
       if (editingQuest) {
         const updatedQuest = await updateQuestRequest(editingQuest.id, {
-          leaderId: activeMember.id,
           ...details,
         });
 
@@ -164,7 +168,6 @@ function QuestPage() {
         setNotice("De quest is gewijzigd.");
       } else {
         const newQuest = await createQuestRequest({
-          leaderId: activeMember.id,
           ...details,
         });
         setQuestState((current) => ({
@@ -241,9 +244,7 @@ function requestPlace(questId: number): void {
 function confirmRequest(questId: number, requestId: number): void {
   const quest = quests.find((item) => item.id === questId);
   const request = quest?.requests.find((item) => item.id === requestId);
-  const requestedMember = questMembers.find(
-    (member) => member.id === request?.memberId,
-  );
+  const requestedMember = request && findMember(request.memberId);
 
   if (!quest || !request || !requestedMember) {
     setNotice("De aanvraag kon niet worden gevonden.");
@@ -346,7 +347,7 @@ function transferLeadership(questId: number, newLeaderId: number): void {
     return;
   }
 
-  const newLeader = questMembers.find((member) => member.id === newLeaderId);
+  const newLeader = findMember(newLeaderId);
   if (!newLeader) {
     setNotice("Dit lid kon niet worden gevonden.");
     return;
@@ -379,23 +380,10 @@ function transferLeadership(questId: number, newLeaderId: number): void {
       <header className="quest-header">
         <div className="quest-heading-copy">
           <h1>Quest board</h1>
-          <label htmlFor="demo-member">Lid</label>
-          <select
-            id="demo-member"
-            value={currentMemberId}
-            onChange={(event) => {
-              setCurrentMemberId(Number(event.target.value));
-              setNotice("");
-            }}
-          >
-            {questMembers.map((member) => (
-              <option key={member.id} value={member.id}>
-                {member.name}{" "}
-                {member.trained ? "(getraind)" : "(niet getraind)"}
-              </option>
-            ))}
-          </select>
-          <p>Ingelogd als {activeMember.name}.</p>
+          <p>
+            Ingelogd als {activeMember.name}
+            {activeMember.trained ? " (getraind)" : ""}.
+          </p>
         </div>
         <Button onClick={openCreateModal}>Quest toevoegen</Button>
       </header>
