@@ -27,22 +27,22 @@ function AuthPage() {
             <motion.div className="auth-card" variants={cardVariants} initial="hidden" animate="visible">
                 <motion.p variants={itemVariants} className="auth-eyebrow">Hollowmere</motion.p>
                 <motion.h1 variants={itemVariants} className="auth-title">
-                    {activeTab === "login" ? "Inloggen" : "Registreren"}
+                    {activeTab === "login" ? "Log in" : "Register"}
                 </motion.h1>
                 <motion.p variants={itemVariants} className="auth-subtitle">
-                    {activeTab === "login" ? "Log in om verder te gaan!" : "Maak een nieuw account aan"}
+                    {activeTab === "login" ? "Log in to continue!" : "Create a new account"}
                 </motion.p>
 
                 <motion.div variants={itemVariants} className="auth-tabs">
                     <button type="button" className={`auth-tab ${activeTab === "login" ? "auth-tab--active" : ""}`} onClick={() => setActiveTab("login")}>
-                        Inloggen
+                        Login
                         {activeTab === "login" && (
                             <motion.div className="auth-tab-indicator" layoutId="tab-indicator" />
                         )}
                     </button>
 
                     <button type="button" className={`auth-tab ${activeTab === "register" ? "auth-tab--active" : ""}`} onClick={() => setActiveTab("register")}>
-                        Registreren
+                        Register
                         {activeTab === "register" && (
                             <motion.div className="auth-tab-indicator" layoutId="tab-indicator" />
                         )}

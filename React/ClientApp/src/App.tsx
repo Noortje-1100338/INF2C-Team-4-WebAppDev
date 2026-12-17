@@ -108,10 +108,10 @@ function AppLayout() {
           <button
             className="sidebar-logout"
             onClick={handleLogout}
-            title={collapsed ? "Uitloggen" : undefined}
+            title={collapsed ? "Log out" : undefined}
           >
             <LogOut size={18} className="nav-icon" />
-            {!collapsed && <span>Uitloggen</span>}
+            {!collapsed && <span>Log out</span>}
           </button>
         </div>
       </nav>
