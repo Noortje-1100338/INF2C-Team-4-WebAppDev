@@ -23,9 +23,9 @@ function GearCard({ gear }: GearCardProps) {
 
                 <span className="gear-card-column-badge">
                     {gear.dangerous ? ( 
-                        <Badge variant="danger">Gevaarlijk</Badge>
+                        <Badge variant="danger">Dangerous</Badge>
                     ) : (
-                        <Badge>Veilig</Badge>
+                        <Badge>Safe</Badge>
                     )}
                 </span>
             </div>
@@ -36,30 +36,30 @@ function GearCard({ gear }: GearCardProps) {
 
                     <span className="gear-card-row-badge">
                         {gear.dangerous ? (
-                            <Badge variant="danger">Gevaarlijk</Badge>
+                            <Badge variant="danger">Dangerous</Badge>
                         ) : (
-                            <Badge>Veilig</Badge>
+                            <Badge>Safe</Badge>
                         )}
                     </span>
                 </div>
             </div>
 
             <div className="gear-card-image">
-                <PlaceholderImage src={gear.imageUrl} alt={`Afbeelding van ${gear.name}`} />
+                <PlaceholderImage src={gear.imageUrl} alt={`Image of ${gear.name}`} />
             </div>
 
             <dl className="gear-card-facts">
                 <div className="gear-card-fact">
-                    <dt>Toestand</dt>
+                    <dt>Condition</dt>
                     <dd>{gearConditionLabels[gear.condition] ?? gear.condition}</dd>
                 </div>
                 <div className="gear-card-fact gear-card-fact-end">
                     <dt>Status</dt>
-                    <dd>{gear.retired ? "Buiten dienst" : isOnLoan ? "Uitgeleend" : "Beschikbaar"}</dd>
+                    <dd>{gear.retired ? "Retired" : isOnLoan ? "On loan" : "Available"}</dd>
                 </div>
             </dl>
             <Link className="gear-card-action" to={`/armory/${gear.id}`}>
-                Bekijk details
+                View details
             </Link>
         </Card>
     )

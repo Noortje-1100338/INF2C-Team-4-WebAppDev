@@ -23,7 +23,7 @@ public class AuthService : IAuthService
     public async Task<AuthResult> Register(RegisterRequest request)
     {
         if (await _db.Members.AnyAsync(m => m.Email == request.Email))
-            throw new InvalidOperationException("Email is al in gebruik.");
+            throw new InvalidOperationException("Email is already in use.");
         var member = new Member
         {
             Name = request.Name,
@@ -48,7 +48,7 @@ public class AuthService : IAuthService
     {
         var member = await _db.Members.FirstOrDefaultAsync(m => m.Email == request.Email);
         if (member == null || !BCrypt.Net.BCrypt.Verify(request.Password, member.PasswordHash))
-            throw new UnauthorizedAccessException("Ongeldige email of wachtwoord.");
+            throw new UnauthorizedAccessException("Invalid email or password.");
         return new AuthResult
         {
             Id = member.Id,
