@@ -37,29 +37,29 @@ public class LoanService : ILoanService
     {
         var gear = await _gear.GetIdByAsync(request.GearId);
         if (gear == null)
-            throw new InvalidOperationException("Uitrusting niet gevonden.");
+            throw new InvalidOperationException("Gear not found.");
         if (gear.Retired)
-            throw new InvalidOperationException("Uitrusting is met pensioen.");
+            throw new InvalidOperationException("Gear is retired.");
 
         var member = await _members.GetIdByAsync(memberId);
         if (member == null)
-            throw new InvalidOperationException("Lid niet gevonden.");
+            throw new InvalidOperationException("Member not found.");
         if (gear.Dangerous && !member.Trained)
-            throw new InvalidOperationException("Je bent nog niet getraind voor gevaarlijke uitrusting.");
+            throw new InvalidOperationException("You are not yet trained for dangerous gear.");
 
         var activeLoan = await _loans.GetActiveForGearAsync(request.GearId);
         if (activeLoan != null)
             throw new InvalidOperationException(activeLoan.MemberId == memberId
-            ? "Uitrusting is al in uw bezit."
-            : "Uitrusting is al uitgeleend aan een ander lid.");
+            ? "You already have this gear."
+            : "Gear is already on loan to another member.");
         
         var now = DateTime.UtcNow;
         if (await _loans.HasOverdueLoanAsync(memberId, now))
-            throw new InvalidOperationException("Je hebt een uitrusting openstaat die te laat is. Lever die eerst in voordat je een nieuwe uitrusting leent.");
+            throw new InvalidOperationException("You have an overdue item. Please return it before borrowing a new one.");
         
         var lateReturns = await _loans.CountLateReturnsSinceAsync(memberId, now.AddYears(-1));
         if (lateReturns >= _policy.LateReturnLimit)
-            throw new InvalidOperationException($"Je hebt het afgelopen jaar {lateReturns} keer te laat ingeleverd en kunt daarom niets lenen voorlopig");
+            throw new InvalidOperationException($"You returned gear late {lateReturns} times in the past year and cannot borrow any more gear for the time being.");
         
         var loan = new Loan
         {
@@ -79,15 +79,20 @@ public class LoanService : ILoanService
     {
         var loan = await _loans.GetByIdAsync(loanId);
         if (loan == null)
-            throw new InvalidOperationException("Lening niet gevonden.");
+            throw new InvalidOperationException("Loan not found.");
         if (loan.ReturnedAt != null)
-            throw new InvalidOperationException("Uitrusting is al ingeleverd.");
+            throw new InvalidOperationException("Gear is already returned.");
         
         var member = await _members.GetIdByAsync(memberId);
         if (member == null)
-            throw new InvalidOperationException("Lid niet gevonden.");
+            throw new InvalidOperationException("Member not found.");
         if (loan.MemberId != memberId && !member.Quartermaster)
-            throw new InvalidOperationException("Alleen quatermaster of de lener mag deze lening inleveren.");
+            throw new InvalidOperationException("Only a quartermaster or the borrower can return this loan.");
+        if (!GearConditions.IsValid(request.Condition))
+            throw new InvalidOperationException("Choose a valid condition for the gear.");
+        if (!GearConditions.IsAtLeastAsWorn(request.Condition, loan.Gear.Condition))
+            throw new InvalidOperationException("The guild does not repair gear, so the condition cannot improve.");
+        loan.Gear.Condition = request.Condition;
         loan.ReturnedAt = DateTime.UtcNow;
         loan.ConditionNote = request.ConditionNote;
         await _loans.SaveChangesAsync();

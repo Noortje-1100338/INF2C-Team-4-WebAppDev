@@ -40,12 +40,12 @@ export async function createLoan(request: CreateLoanRequest): Promise<Loan> {
     return res.json();
 }
 
-export async function returnLoan(id: number, conditionNote: string): Promise<Loan> {
+export async function returnLoan(id: number, conditionNote: string, condition: string): Promise<Loan> {
     const res = await fetch(`${API_BASE}/${id}/return`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ conditionNote }),
+        body: JSON.stringify({ conditionNote, condition }),
     });
     if (!res.ok) {
         const error = await res.json().catch(() => null);

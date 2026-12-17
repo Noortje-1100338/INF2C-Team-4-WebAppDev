@@ -59,11 +59,11 @@ function ArmoryPage() {
       <header className="armory-header">
           <p className="modal-eyebrow">Armory</p>
           <div className="armory-title-row">
-            <h1>Uitrusting</h1>
+            <h1>Gear</h1>
             <div className="armory-actions">
               {user?.quartermaster && (
                 <Button onClick={openModal}>
-                  Uitrusting toevoegen
+                  Add gear
                 </Button>
               )}
               <div className="gear-view-buttons">
@@ -82,8 +82,8 @@ function ArmoryPage() {
       <Modal
         isOpen={isOpen}
         onClose={closeModal}
-        eyebrow="Uitrusting"
-        title="Uitrusting toevoegen"
+        eyebrow="Gear"
+        title="Add gear"
       >
         <GearForm onCancel={closeModal} onSaved={(newItem) => { setItems((prev) => [...prev, newItem]); closeModal(); }} />
       </Modal>

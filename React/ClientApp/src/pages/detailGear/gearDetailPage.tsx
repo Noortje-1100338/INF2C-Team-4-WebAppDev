@@ -52,71 +52,44 @@ function GearDetailPage() {
 
   if (isLoading) return <PageLoader />;
 
-  if (!gear) {
+    if (!gear) {
+        return <main><p>Gear not found</p></main>
+    }
     return (
-      <main>
-        <p>Uitrusting niet gevonden</p>
-      </main>
-    );
-  }
-  return (
-    <main className="gear-detail-page">
-      <GearDetailHeader gear={gear} description={gear.description} />
+        <main className="gear-detail-page">
+            <GearDetailHeader gear={gear} description={gear.description} />
+            
+            <div className="gear-detail-content">
+                <GearDetailImage gear={gear} />
+                <GearDetailInfo gear={gear} onLoanClick={loanModal.openModal} onReturnClick={returnModal.openModal} onRetireClick={retireModal.openModal} />
+            </div>
+            <GearDetailTabs gear={gear} />
 
-      <div className="gear-detail-content">
-        <GearDetailImage gear={gear} />
-        <GearDetailInfo
-          gear={gear}
-          onLoanClick={loanModal.openModal}
-          onReturnClick={returnModal.openModal}
-          onRetireClick={retireModal.openModal}
-        />
-      </div>
-      <GearDetailTabs />
+            <Modal isOpen={loanModal.isOpen}
+                onClose={loanModal.closeModal}
+                eyebrow="Gear"
+                title="Borrow gear"
+            >
+                <LoanForm gearId={Number(id)} onCancel={loanModal.closeModal} onLoaned={handleLoaned} />
+            </Modal>
 
-      <Modal
-        isOpen={loanModal.isOpen}
-        onClose={loanModal.closeModal}
-        eyebrow="Uitrusting"
-        title="Uitrusting lenen"
-      >
-        <LoanForm
-          gearId={Number(id)}
-          onCancel={loanModal.closeModal}
-          onLoaned={handleLoaned}
-        />
-      </Modal>
+            {gear.activeLoanId !== null && (
+                <Modal isOpen={returnModal.isOpen}
+                    onClose={returnModal.closeModal}
+                    eyebrow="Gear"
+                    title="Return gear">
+                        <ReturnForm loanId={gear.activeLoanId} currentCondition={gear.condition} onCancel={returnModal.closeModal} onReturned={handleReturned} />
+                    </Modal>
+            )}
 
-      {gear.activeLoanId !== null && (
-        <Modal
-          isOpen={returnModal.isOpen}
-          onClose={returnModal.closeModal}
-          eyebrow="Uitrusting"
-          title="Uitrusting inleveren"
-        >
-          <ReturnForm
-            loanId={gear.activeLoanId}
-            onCancel={returnModal.closeModal}
-            onReturned={handleReturned}
-          />
-        </Modal>
-      )}
-
-      <Modal
-        isOpen={retireModal.isOpen}
-        onClose={retireModal.closeModal}
-        eyebrow="Uitrusting"
-        title="Buiten dienst stellen"
-      >
-        <RetireForm
-          gearId={gear.id}
-          gearName={gear.name}
-          onCancel={retireModal.closeModal}
-          onRetired={handleRetired}
-        />
-      </Modal>
-    </main>
-  );
+            <Modal isOpen={retireModal.isOpen}
+                onClose={retireModal.closeModal}
+                eyebrow="Gear"
+                title="Retire gear">
+                    <RetireForm gearId={gear.id} gearName={gear.name} onCancel={retireModal.closeModal} onRetired={handleRetired} />
+                </Modal>
+        </main>
+    )
 }
 
 export default GearDetailPage;
