@@ -77,7 +77,7 @@ function GearDetailPage() {
                     onClose={returnModal.closeModal}
                     eyebrow="Uitrusting"
                     title="Uitrusting inleveren">
-                        <ReturnForm loanId={gear.activeLoanId} onCancel={returnModal.closeModal} onReturned={handleReturned} />
+                        <ReturnForm loanId={gear.activeLoanId} currentCondition={gear.condition} onCancel={returnModal.closeModal} onReturned={handleReturned} />
                     </Modal>
             )}
 

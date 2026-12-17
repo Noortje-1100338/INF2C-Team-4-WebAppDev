@@ -88,6 +88,11 @@ public class LoanService : ILoanService
             throw new InvalidOperationException("Lid niet gevonden.");
         if (loan.MemberId != memberId && !member.Quartermaster)
             throw new InvalidOperationException("Alleen quatermaster of de lener mag deze lening inleveren.");
+        if (!GearConditions.IsValid(request.Condition))
+            throw new InvalidOperationException("Kies een geldige conditie voor de uitrusting");
+        if (!GearConditions.IsAtLeastAsWorn(request.Condition, loan.Gear.Condition))
+            throw new InvalidOperationException("De gilde repareert geen uitrusting");
+        loan.Gear.Condition = request.Condition;
         loan.ReturnedAt = DateTime.UtcNow;
         loan.ConditionNote = request.ConditionNote;
         await _loans.SaveChangesAsync();
