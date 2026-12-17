@@ -14,42 +14,43 @@ import RetireForm from "../../components/armory/retireForm";
 import "./gearDetailPage.css";
 
 function GearDetailPage() {
-    const { id } = useParams();
-    const loanModal = useModal();
-    const returnModal = useModal();
-    const retireModal = useModal();
-    const [gear, setGear] = useState<GearItem | null>(null);
-    const [isLoading, setIsLoading] = useState(true);
+  const { id } = useParams();
+  const loanModal = useModal();
+  const returnModal = useModal();
+  const retireModal = useModal();
+  const [gear, setGear] = useState<GearItem | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
+  function refreshGear() {
+    getGearItem(Number(id))
+      .then(setGear)
+      .catch(() => {});
+  }
 
-    function refreshGear() {
-        getGearItem(Number(id)).then(setGear).catch(() => {});
-    }
+  function handleLoaned() {
+    loanModal.closeModal();
+    refreshGear();
+  }
 
-    function handleLoaned() {
-        loanModal.closeModal();
-        refreshGear();
-    }
+  function handleReturned() {
+    returnModal.closeModal();
+    refreshGear();
+  }
 
-    function handleReturned() {
-        returnModal.closeModal();
-        refreshGear();
-    }
+  function handleRetired() {
+    retireModal.closeModal();
+    refreshGear();
+  }
 
-    function handleRetired() {
-        retireModal.closeModal();
-        refreshGear();
-    }
+  useEffect(() => {
+    setIsLoading(true);
+    getGearItem(Number(id))
+      .then(setGear)
+      .catch(() => setGear(null))
+      .finally(() => setIsLoading(false));
+  }, [id]);
 
-    useEffect(() => {
-        setIsLoading(true);
-        getGearItem(Number(id))
-            .then(setGear)
-            .catch(() => setGear(null))
-            .finally(() => setIsLoading(false));
-    }, [id]);
-
-    if (isLoading) return <PageLoader />;
+  if (isLoading) return <PageLoader />;
 
     if (!gear) {
         return <main><p>Gear not found</p></main>

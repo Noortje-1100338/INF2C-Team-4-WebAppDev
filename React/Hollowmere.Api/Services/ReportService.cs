@@ -97,6 +97,65 @@ public class ReportService : IReportService
 
     }
 
+    public async Task<ReportResponse?> UpdateAsync(int id, UpdateReportRequest request, int memberId)
+    {
+        var report = await _reports.GetIdByAsync(id);
+        if (report is null || !CanSee(report, memberId))
+        {
+            return null;   
+        }
+
+        EnsureEditable(report, memberId);
+
+        report.RegionId = request.RegionId;
+        report.DepartureDate = request.DepartureDate;
+        report.Text = request.Text;
+
+        report.Encounters.Clear();
+        foreach (var e in request.Encounters)
+        {
+            report.Encounters.Add(new Encounter
+            {
+                CreatureId = e.CreatureId,
+                Outcome = e.Outcome
+            });
+        }
+
+        await _reports.SaveChangesAsync();
+
+        var saved = await _reports.GetIdByAsync(id);
+        return ToResponse(saved!);
+    }
+
+    public async Task<bool> DeleteAsync(int id, int memberId)
+    {
+        var report = await _reports.GetIdByAsync(id);
+        if (report is null || !CanSee(report, memberId))
+        {
+            return false;
+        }
+
+        EnsureEditable(report, memberId);
+
+        _reports.Delete(report);
+        await _reports.SaveChangesAsync();
+        return true;
+    }
+
+    private static void EnsureEditable(Report report, int memberId)
+    {
+        if (report.WriterId != memberId)
+        {
+            throw new InvalidOperationException("Alleen de schrijver kan dit rapport aanpassen");
+        }
+
+        if (report.Status != Draft)
+        {
+            throw new InvalidOperationException("Een gefiled rapport kan niet meer veranderd worden");
+        }
+    }
+    
+
     private static bool CanSee(Report report, int memberId)
         => report.Status == Filed || report.WriterId == memberId;
 

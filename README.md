@@ -13,6 +13,7 @@
 
 3. Open de URL uit de terminal (meestal `http://localhost:5173`).
 
+Install dotnet 10
 # Backend
 cd react/hollowmere.api
 dotnet run

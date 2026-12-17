@@ -12,7 +12,7 @@ interface QuestFormProps {
   member: QuestMember;
   initialQuest?: Quest;
   onCancel: () => void;
-  onSave: (details: QuestDetails) => string | null;
+  onSave: (details: QuestDetails) => string | null | Promise<string | null>;
 }
 
 function getDepartureDate(): string {
@@ -43,14 +43,24 @@ function QuestForm({ member, initialQuest, onCancel, onSave }: QuestFormProps) {
     Boolean(initialQuest?.creatureId),
   );
   const [error, setError] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
   const isEditing = Boolean(initialQuest);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>): void {
+  async function handleSubmit(
+    event: FormEvent<HTMLFormElement>,
+  ): Promise<void> {
     event.preventDefault();
 
     const formData = new FormData(event.currentTarget);
-    const saveError = onSave(getQuestDetails(formData, hasCreature));
-    setError(saveError ?? "");
+    setIsSaving(true);
+    try {
+      const saveError = await onSave(getQuestDetails(formData, hasCreature));
+      setError(saveError ?? "");
+    } catch {
+      setError("Opslaan is niet gelukt.");
+    } finally {
+      setIsSaving(false);
+    }
   }
 
   return (
@@ -162,8 +172,12 @@ function QuestForm({ member, initialQuest, onCancel, onSave }: QuestFormProps) {
       )}
 
       <div className="modal-actions">
-        <Button type="submit">
-          {isEditing ? "Wijzigingen opslaan" : "Quest plaatsen"}
+        <Button type="submit" disabled={isSaving}>
+          {isSaving
+            ? "Opslaan..."
+            : isEditing
+              ? "Wijzigingen opslaan"
+              : "Quest plaatsen"}
         </Button>
         <Button type="button" variant="secondary" onClick={onCancel}>
           Annuleren

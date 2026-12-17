@@ -30,6 +30,8 @@ public class ReportRepository : IReportRepository
 
     public void Add(Report report) => _context.Reports.Add(report);
 
+    public void Delete(Report report) => _context.Reports.Remove(report);
+
     public Task<int> SaveChangesAsync() => _context.SaveChangesAsync();
     
 

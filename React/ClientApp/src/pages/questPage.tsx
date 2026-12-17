@@ -4,13 +4,18 @@ import QuestForm from "../components/quest/questForm";
 import QuestOverview from "../components/quest/questOverview";
 import useModal from "../hooks/useModal";
 import { useEffect, useState } from "react";
+import { useAuthContext } from "../context/authContext";
 import {
+  createQuest as createQuestRequest,
+  deleteQuest as deleteQuestRequest,
   fetchQuests,
   questCreatures,
   questMembers,
   saveQuests,
+  updateQuest as updateQuestRequest,
   type Quest,
   type QuestDetails,
+  type QuestMember,
 } from "../services/questRepository";
 import "./questPage.css";
 
@@ -28,6 +33,7 @@ function findCreature(creatureId: number | null) {
 }
 
 function QuestPage() {
+  const { user } = useAuthContext();
   const { isOpen, openModal, closeModal } = useModal();
   const [questState, setQuestState] = useState<{
     quests: Quest[];
@@ -59,20 +65,24 @@ function QuestPage() {
     };
   }, []);
 
-  const [currentMemberId, setCurrentMemberId] = useState(7);
   const [editingQuest, setEditingQuest] = useState<Quest | null>(null);
   const [notice, setNotice] = useState("");
-  const currentMember = questMembers.find(
-    (member) => member.id === currentMemberId,
-  );
   const quests = questState.quests;
   const loadError = questState.error;
 
-  if (!currentMember) {
-    return <main className="quest-page">Lid niet gevonden.</main>;
+  if (!user) {
+    return <main className="quest-page">Je moet ingelogd zijn.</main>;
   }
 
-  const activeMember = currentMember;
+  const activeMember: QuestMember = {
+    id: user.id,
+    name: user.name,
+    trained: user.trained,
+  };
+  const findMember = (memberId: number) =>
+    memberId === activeMember.id
+      ? activeMember
+      : questMembers.find((member) => member.id === memberId);
 
   function updateQuests(newQuests: Quest[]): string | null {
     try {
@@ -126,9 +136,7 @@ function QuestPage() {
       if (
         creature?.dangerous &&
         confirmedRequests.some((request) => {
-          const member = questMembers.find(
-            (candidate) => candidate.id === request.memberId,
-          );
+          const member = findMember(request.memberId);
           return !member?.trained;
         })
       ) {
@@ -139,237 +147,243 @@ function QuestPage() {
     return null;
   }
 
-  function saveQuest(details: QuestDetails): string | null {
+  async function saveQuest(details: QuestDetails): Promise<string | null> {
     const validationError = validateQuest(details);
     if (validationError) {
       return validationError;
     }
 
-    if (editingQuest) {
-      const updatedQuest: Quest = { ...editingQuest, ...details };
-      const error = updateQuests(
-        quests.map((quest) =>
-          quest.id === editingQuest.id ? updatedQuest : quest,
-        ),
-      );
-      if (error) {
-        return error;
+    try {
+      if (editingQuest) {
+        const updatedQuest = await updateQuestRequest(editingQuest.id, {
+          ...details,
+        });
+
+        setQuestState((current) => ({
+          ...current,
+          quests: current.quests.map((quest) =>
+            quest.id === updatedQuest.id ? updatedQuest : quest,
+          ),
+        }));
+        setNotice("De quest is gewijzigd.");
+      } else {
+        const newQuest = await createQuestRequest({
+          ...details,
+        });
+        setQuestState((current) => ({
+          ...current,
+          quests: [...current.quests, newQuest],
+        }));
+        setNotice("De quest is toegevoegd.");
       }
-      setNotice("De quest is bijgewerkt.");
-    } else {
-      const newQuest: Quest = {
+      setEditingQuest(null);
+      closeModal();
+      return null;
+    } catch {
+      return "Opslaan is niet gelukt.";
+    }
+  }
+
+function openCreateModal(): void {
+  setEditingQuest(null);
+  openModal();
+}
+
+function closeQuestModal(): void {
+  setEditingQuest(null);
+  closeModal();
+}
+
+function editQuest(quest: Quest): void {
+  if (quest.leaderId !== activeMember.id || quest.cancelled) {
+    return;
+  }
+  setEditingQuest(quest);
+  openModal();
+}
+
+// Aanvraag plek quest
+function requestPlace(questId: number): void {
+  const quest = quests.find((item) => item.id === questId);
+  if (!quest) {
+    setNotice("Deze quest bestaat niet meer.");
+    return;
+  }
+  if (quest.cancelled || quest.departureDate <= getLocalToday()) {
+    setNotice("Je kunt geen plek meer aanvragen.");
+    return;
+  }
+  if (quest.leaderId === activeMember.id) {
+    setNotice("De leider kan geen plek aanvragen.");
+    return;
+  }
+  if (quest.requests.some((request) => request.memberId === activeMember.id)) {
+    setNotice("Je hebt al een aanvraag ingediend.");
+    return;
+  }
+
+  const updatedQuest: Quest = {
+    ...quest,
+    requests: [
+      ...quest.requests,
+      {
         id: 0,
-        leaderId: activeMember.id,
-        ...details,
-        cancelled: false,
-        requests: [],
-      };
-      const error = updateQuests([newQuest, ...quests]);
-      if (error) {
-        return error;
-      }
-      setNotice("De quest is geplaatst.");
-    }
+        memberId: activeMember.id,
+        confirmed: false,
+      },
+    ],
+  };
+  saveQuestChange(
+    quest.id,
+    updatedQuest,
+    "Je aanvraag wacht op bevestiging van de leider.",
+  );
+}
 
-    setEditingQuest(null);
-    closeModal();
-    return null;
+// Goedkeuren van een aanvraag, controleer rechten en plekken
+function confirmRequest(questId: number, requestId: number): void {
+  const quest = quests.find((item) => item.id === questId);
+  const request = quest?.requests.find((item) => item.id === requestId);
+  const requestedMember = request && findMember(request.memberId);
+
+  if (!quest || !request || !requestedMember) {
+    setNotice("De aanvraag kon niet worden gevonden.");
+    return;
+  }
+  if (quest.leaderId !== activeMember.id) {
+    setNotice("Alleen de leider kan aanvragen bevestigen.");
+    return;
+  }
+  if (quest.cancelled || quest.departureDate <= getLocalToday()) {
+    setNotice("Aanvragen kunnen niet meer worden bevestigd.");
+    return;
+  }
+  if (request.confirmed) {
+    setNotice("Deze aanvraag is al bevestigd.");
+    return;
   }
 
-  function openCreateModal(): void {
-    setEditingQuest(null);
-    openModal();
+  const confirmedCount = quest.requests.filter((item) => item.confirmed).length;
+  const hasAvailablePlace = confirmedCount + 1 < quest.partySize;
+  if (!hasAvailablePlace) {
+    setNotice("De partij is vol.");
+    return;
   }
 
-  function closeQuestModal(): void {
-    setEditingQuest(null);
-    closeModal();
+  const creature = findCreature(quest.creatureId);
+  if (creature?.dangerous && !requestedMember.trained) {
+    setNotice("Bij een gevaarlijk wezen kunnen alleen getrainde leden mee.");
+    return;
   }
 
-  function editQuest(quest: Quest): void {
-    if (quest.leaderId !== activeMember.id || quest.cancelled) {
-      return;
-    }
-    setEditingQuest(quest);
-    openModal();
+  const updatedQuest: Quest = {
+    ...quest,
+    requests: quest.requests.map((item) =>
+      item.id === requestId ? { ...item, confirmed: true } : item,
+    ),
+  };
+  saveQuestChange(
+    quest.id,
+    updatedQuest,
+    `${requestedMember.name} is bevestigd voor de quest.`,
+  );
+}
+
+function cancelQuest(quest: Quest): void {
+  if (quest.leaderId !== activeMember.id || quest.cancelled) {
+    setNotice("Alleen de leider kan de quest annuleren.");
+    return;
+  }
+  if (
+    !window.confirm(
+      `Weet je zeker dat je de quest in ${quest.village} wilt annuleren?`,
+    )
+  ) {
+    return;
   }
 
-  // Aanvraag plek quest
-  function requestPlace(questId: number): void {
-    const quest = quests.find((item) => item.id === questId);
-    if (!quest) {
-      setNotice("Deze quest bestaat niet meer.");
-      return;
-    }
-    if (quest.cancelled || quest.departureDate <= getLocalToday()) {
-      setNotice("Je kunt geen plek meer aanvragen.");
-      return;
-    }
-    if (quest.leaderId === activeMember.id) {
-      setNotice("De leider kan geen plek aanvragen.");
-      return;
-    }
-    if (
-      quest.requests.some((request) => request.memberId === activeMember.id)
-    ) {
-      setNotice("Je hebt al een aanvraag ingediend.");
-      return;
-    }
+  const updatedQuest = { ...quest, cancelled: true };
+  saveQuestChange(quest.id, updatedQuest, "De quest is geannuleerd.");
+}
 
-    const updatedQuest: Quest = {
-      ...quest,
-      requests: [
-        ...quest.requests,
-        {
-          id: 0,
-          memberId: activeMember.id,
-          confirmed: false,
-        },
-      ],
-    };
-    saveQuestChange(
-      quest.id,
-      updatedQuest,
-      "Je aanvraag wacht op bevestiging van de leider.",
-    );
+async function removeQuest(quest: Quest): Promise<void> {
+  if (quest.leaderId !== activeMember.id || quest.cancelled) {
+    setNotice("Alleen de leider kan de quest verwijderen.");
+    return;
+  }
+  if (
+    !window.confirm(
+      `Weet je zeker dat je de quest in ${quest.village} wilt verwijderen?`,
+    )
+  ) {
+    return;
   }
 
-  // Goedkeuren van een aanvraag, controleer rechten en plekken
-  function confirmRequest(questId: number, requestId: number): void {
-    const quest = quests.find((item) => item.id === questId);
-    const request = quest?.requests.find((item) => item.id === requestId);
-    const requestedMember = questMembers.find(
-      (member) => member.id === request?.memberId,
-    );
+  try {
+    await deleteQuestRequest(quest.id);
+    setQuestState((current) => ({
+      ...current,
+      quests: current.quests.filter((item) => item.id !== quest.id),
+    }));
+    setNotice("De quest is verwijderd.");
+  } catch {
+    setNotice("De quest kon niet worden verwijderd.");
+  }
+}
 
-    if (!quest || !request || !requestedMember) {
-      setNotice("De aanvraag kon niet worden gevonden.");
-      return;
-    }
-    if (quest.leaderId !== activeMember.id) {
-      setNotice("Alleen de leider kan aanvragen bevestigen.");
-      return;
-    }
-    if (quest.cancelled || quest.departureDate <= getLocalToday()) {
-      setNotice("Aanvragen kunnen niet meer worden bevestigd.");
-      return;
-    }
-    if (request.confirmed) {
-      setNotice("Deze aanvraag is al bevestigd.");
-      return;
-    }
-
-    const confirmedCount = quest.requests.filter(
-      (item) => item.confirmed,
-    ).length;
-    const hasAvailablePlace = confirmedCount + 1 < quest.partySize;
-    if (!hasAvailablePlace) {
-      setNotice("De partij is vol.");
-      return;
-    }
-
-    const creature = findCreature(quest.creatureId);
-    if (creature?.dangerous && !requestedMember.trained) {
-      setNotice("Bij een gevaarlijk wezen kunnen alleen getrainde leden mee.");
-      return;
-    }
-
-    const updatedQuest: Quest = {
-      ...quest,
-      requests: quest.requests.map((item) =>
-        item.id === requestId ? { ...item, confirmed: true } : item,
-      ),
-    };
-    saveQuestChange(
-      quest.id,
-      updatedQuest,
-      `${requestedMember.name} is bevestigd voor de quest.`,
-    );
+// Leiderschap overdragen
+function transferLeadership(questId: number, newLeaderId: number): void {
+  const quest = quests.find((item) => item.id === questId);
+  if (!quest || quest.leaderId !== activeMember.id || quest.cancelled) {
+    setNotice("Alleen de leider kan het leiderschap overdragen.");
+    return;
   }
 
-  function cancelQuest(quest: Quest): void {
-    if (quest.leaderId !== activeMember.id || quest.cancelled) {
-      setNotice("Alleen de leider kan de quest annuleren.");
-      return;
-    }
-    if (
-      !window.confirm(
-        `Weet je zeker dat je de quest in ${quest.village} wilt annuleren?`,
-      )
-    ) {
-      return;
-    }
-
-    const updatedQuest = { ...quest, cancelled: true };
-    saveQuestChange(quest.id, updatedQuest, "De quest is geannuleerd.");
+  const confirmedRequest = quest.requests.find(
+    (request) => request.memberId === newLeaderId && request.confirmed,
+  );
+  if (!confirmedRequest) {
+    setNotice("Kies een lid met een bevestigde plek.");
+    return;
   }
 
-  // Leiderschap overdragen
-  function transferLeadership(questId: number, newLeaderId: number): void {
-    const quest = quests.find((item) => item.id === questId);
-    if (!quest || quest.leaderId !== activeMember.id || quest.cancelled) {
-      setNotice("Alleen de leider kan het leiderschap overdragen.");
-      return;
-    }
-
-    const confirmedRequest = quest.requests.find(
-      (request) => request.memberId === newLeaderId && request.confirmed,
-    );
-    if (!confirmedRequest) {
-      setNotice("Kies een lid met een bevestigde plek.");
-      return;
-    }
-
-    const newLeader = questMembers.find((member) => member.id === newLeaderId);
-    if (!newLeader) {
-      setNotice("Dit lid kon niet worden gevonden.");
-      return;
-    }
-
-    const creature = findCreature(quest.creatureId);
-    if (creature?.dangerous && !newLeader.trained) {
-      setNotice("Alleen een getraind lid kan deze quest leiden.");
-      return;
-    }
-
-    const updatedQuest: Quest = {
-      ...quest,
-      leaderId: newLeaderId,
-      requests: quest.requests.map((request) =>
-        request.id === confirmedRequest.id
-          ? { ...request, memberId: activeMember.id }
-          : request,
-      ),
-    };
-    saveQuestChange(
-      quest.id,
-      updatedQuest,
-      `Het leiderschap is overgedragen aan ${newLeader.name}.`,
-    );
+  const newLeader = findMember(newLeaderId);
+  if (!newLeader) {
+    setNotice("Dit lid kon niet worden gevonden.");
+    return;
   }
+
+  const creature = findCreature(quest.creatureId);
+  if (creature?.dangerous && !newLeader.trained) {
+    setNotice("Alleen een getraind lid kan deze quest leiden.");
+    return;
+  }
+
+  const updatedQuest: Quest = {
+    ...quest,
+    leaderId: newLeaderId,
+    requests: quest.requests.map((request) =>
+      request.id === confirmedRequest.id
+        ? { ...request, memberId: activeMember.id }
+        : request,
+    ),
+  };
+  saveQuestChange(
+    quest.id,
+    updatedQuest,
+    `Het leiderschap is overgedragen aan ${newLeader.name}.`,
+  );
+}
 
   return (
     <main className="quest-page">
       <header className="quest-header">
         <div className="quest-heading-copy">
           <h1>Quest board</h1>
-          <label htmlFor="demo-member">Lid</label>
-          <select
-            id="demo-member"
-            value={currentMemberId}
-            onChange={(event) => {
-              setCurrentMemberId(Number(event.target.value));
-              setNotice("");
-            }}
-          >
-            {questMembers.map((member) => (
-              <option key={member.id} value={member.id}>
-                {member.name}{" "}
-                {member.trained ? "(getraind)" : "(niet getraind)"}
-              </option>
-            ))}
-          </select>
-          <p>Ingelogd als {activeMember.name}.</p>
+          <p>
+            Ingelogd als {activeMember.name}
+            {activeMember.trained ? " (getraind)" : ""}.
+          </p>
         </div>
         <Button onClick={openCreateModal}>Quest toevoegen</Button>
       </header>
@@ -392,6 +406,7 @@ function QuestPage() {
         onConfirm={confirmRequest}
         onEdit={editQuest}
         onCancelQuest={cancelQuest}
+        onDelete={removeQuest}
         onTransfer={transferLeadership}
       />
 
