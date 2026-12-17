@@ -63,6 +63,34 @@ public class ReportsController : ControllerBase
         }
     }
 
+    [HttpPut("{id:int}")]
+    public async Task<ActionResult<ReportResponse>> Update(int id, UpdateReportRequest request)
+    {
+        try
+        {
+            var updated = await _reports.UpdateAsync(id, request, GetMemberId());
+            return updated is null ? NotFound() : Ok(updated);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id)
+    {
+        try
+        {
+            var deleted = await _reports.DeleteAsync(id, GetMemberId());
+            return deleted ? NoContent() : NotFound();
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
     private int GetMemberId()
     {
         return int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);

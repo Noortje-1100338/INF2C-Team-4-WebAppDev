@@ -41,3 +41,12 @@ public class UpdateReportStatusRequest
 {
     public string Status { get; set; } = string.Empty;
 }
+
+public class UpdateReportRequest 
+{
+    public int RegionId { get; set; }
+    public string DepartureDate { get; set; } = string.Empty;
+    public string Text { get; set; } = string.Empty;
+    public List<CreateEncounterRequest> Encounters { get; set; } = new();
+}
+

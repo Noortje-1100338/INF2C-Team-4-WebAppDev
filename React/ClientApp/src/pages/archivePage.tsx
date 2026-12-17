@@ -4,17 +4,24 @@ import Button from "../components/ui/button/button"
 import Modal from "../components/ui/modal/modal"
 import ReportsForm from "../components/archive/reportsForm"
 import { Link } from "react-router";
+import { Pencil, Trash2 } from "lucide-react"
+import type { Report } from "../components/archive/reports"
 import { useFetch } from "../hooks/useFetch"
 import { useAuthContext } from "../context/authContext"
 import {
   getReports,
   createReport,
+  updateReport,
+  deleteReport,
   fileReport,
   type NewReport,
 } from "../services/reportRepository"
 
 function ArchivePage() {
   const [isOpen, setIsOpen] = useState(false);
+  const [editingReport, setEditingReport] = useState<Report | null>(null);
+  const [deletingReport, setDeletingReport] = useState<Report | null>(null);
+
   const [saveError, setSaveError] = useState<string | null>(null);
   const { user } = useAuthContext();
 
@@ -26,25 +33,55 @@ function ArchivePage() {
     setData: setReports,
   } = useFetch(getReports, []);
 
-  function openModal() {
+  function openCreateModal() {
+    setEditingReport(null);
+    setSaveError(null);
+    setIsOpen(true);
+  }
+
+  function openEditModal(report: Report) {
+    setEditingReport(report);
     setSaveError(null);
     setIsOpen(true);
   }
 
   function closeModal() {
     setIsOpen(false);
+    setEditingReport(null);
   }
 
   async function handleSaveReport(values: NewReport) {
     try {
-      const created = await createReport(values);
-      setReports([created, ...(reports ?? [])]);
+      if (editingReport) {
+        const updated = await updateReport(editingReport.id, values);
+        setReports((reports ?? []).map((report) =>
+        report.id === updated.id ? updated : report 
+        ));
+      } else {
+        const created = await createReport(values);
+        setReports([created, ...(reports ?? [])]);
+      }
       setSaveError(null);
       closeModal();
     } catch (err) {
       setSaveError(
         err instanceof Error ? err.message : "Rapport opslaan mislukt",
       );
+    }
+  }
+
+  async function handleConfirmDelete() {
+    if (!deletingReport) return;
+    try {
+      await deleteReport(deletingReport.id);
+      setReports((reports ?? []).filter((report) => report.id !== deletingReport.id));
+      setSaveError(null);
+    } catch (err) {
+      setSaveError(
+        err instanceof Error ? err.message : "Rapport verwijderen mislukt",
+      );
+    } finally {
+      setDeletingReport(null);
     }
   }
 
@@ -79,29 +116,52 @@ function ArchivePage() {
           <p>Your Reports</p>
         </div>
 
-        <Button onClick={openModal}>
+        <Button onClick={openCreateModal}>
           Add Report
         </Button>
       </header>
 
-      {saveError && <p className="archive-error">{saveError}</p>}
+      {saveError && !isOpen && <p className="archive-error">{saveError}</p>}
 
       <Modal
         isOpen={isOpen}
         onClose={closeModal}
         eyebrow="Archive"
-        title="Report toevoegen"
+        title={editingReport ? "Report bewerken" : "Report toevoegen"}
       >
         {saveError && <p className="archive-error">{saveError}</p>}
         <ReportsForm
+          key={editingReport?.id ?? "new"}
+          report={editingReport ?? undefined}
           onCancel={closeModal}
           onSaved={handleSaveReport}
         />
       </Modal>
 
+      <Modal 
+        isOpen={deletingReport !== null}
+        onClose={() => setDeletingReport(null)}
+        eyebrow="Archive"
+        title="Rapport verwijderen?"
+
+      >
+        <p className="confirm-text">
+          Weet je zeker dat je dit concept wilt verwijderen? Dit kan niet ongedaan worden gemaakt.
+        </p>
+        <div className="modal-actions">
+          <Button variant="danger" onClick={handleConfirmDelete}>
+            Verwijderen
+          </Button>
+          <Button variant="secondary" onClick={() => setDeletingReport(null)}>
+            Annuleren
+          </Button>
+        </div>
+      </Modal>
+
       <div className="reports">
         {(reports ?? []).map((report) => {
           const isMine = report.writerId === user?.id;
+          const canChange = isMine && report.status === "draft";
 
           return (
             <div className="report-card" key={report.id}>
@@ -125,14 +185,34 @@ function ArchivePage() {
                   {report.status}
                 </span>
 
-                {report.status === "draft" && isMine && (
-                  <Button
-                    className="file-report-button"
-                    onClick={() => handleFileReport(report.id)}
+              {canChange && (
+                <div className="report-card-actions">
+                  <button
+                    type="button"
+                    className="report-icon-button"
+                    onClick={() => openEditModal(report)}
+                    aria-label="Rapport bewerken"
+                    title="Bewerken"
                   >
-                    File report
-                  </Button>
-                )}
+                    <Pencil size={18} strokeWidth={1.8} />
+                    </button>
+                    <button
+                      type="button"
+                      className="report-icon-button report-icon-button--danger"
+                      onClick={() => setDeletingReport(report)}
+                      aria-label="Rapport verwijderen"
+                      title="Verwijderen"
+                    >
+                      <Trash2 size={18} strokeWidth={1.8} />
+                      </button>
+                      <Button
+                      className="file-report-button"
+                      onClick={() => handleFileReport(report.id)}
+                    >
+                      File Report
+                    </Button>
+                </div>
+              )}
               </div>
             </div>
           );

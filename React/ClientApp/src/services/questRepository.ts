@@ -66,7 +66,7 @@ export const questCreatures: QuestCreature[] = [
 ];
 
 export async function fetchQuests(): Promise<Quest[]> {
-  const response = await fetch("/api/quest");
+  const response = await fetch("/api/quest", { credentials: "include" });
   if (!response.ok) {
     throw new Error("Failed to fetch quests");
   }
@@ -179,4 +179,43 @@ export function getQuests(): Quest[] {
 
 export function saveQuests(quests: Quest[]): void {
   localStorage.setItem(storageKey, JSON.stringify(quests));
+}
+
+export async function createQuest(quest: QuestDetails): Promise<Quest> {
+  const response = await fetch("/api/quest", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify(quest),
+  });
+  if (!response.ok) {
+    throw new Error("Failed to create quest");
+  }
+  return response.json() as Promise<Quest>;
+}
+
+export async function updateQuest(
+  id: number,
+  quest: QuestDetails,
+): Promise<Quest> {
+  const response = await fetch(`/api/quest/${id}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify(quest),
+  });
+  if (!response.ok) {
+    throw new Error("Failed to update quest");
+  }
+  return response.json() as Promise<Quest>;
+}
+
+export async function deleteQuest(id: number): Promise<void> {
+  const response = await fetch(`/api/quest/${id}`, {
+    method: "DELETE",
+    credentials: "include",
+  });
+  if (!response.ok) {
+    throw new Error("Failed to delete quest");
+  }
 }
