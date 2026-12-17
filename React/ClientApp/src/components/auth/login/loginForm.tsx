@@ -22,9 +22,9 @@ function LoginForm() {
 
     function validate(email: string, password: string): LoginErrors {
         const e: LoginErrors = {};
-        if (!email) e.email = "Email is verplicht";
-        else if (!/^[\s\S]*@[\s\S]*\.[\s\S]*$/.test(email)) e.email = "Ongeldig emailadres";
-        if (!password) e.password = "Wachtwoord is verplicht";
+        if (!email) e.email = "Email is required";
+        else if (!/^[\s\S]*@[\s\S]*\.[\s\S]*$/.test(email)) e.email = "Invalid email address";
+        if (!password) e.password = "Password is required";
         return e;
     }
 
@@ -44,7 +44,7 @@ function LoginForm() {
             setUser(user);
             navigate("/");
         } catch {
-            setErrors({ email: "Ongeldig emailadres of wachtwoord"});
+            setErrors({ email: "Invalid email address or password"});
         } finally {
             setIsLoading(false);
         }
@@ -64,17 +64,17 @@ function LoginForm() {
             </div>
             <div className="form-group">
                 <div className="form-label-row">
-                    <label htmlFor="password">Wachtwoord</label>
+                    <label htmlFor="password">Password</label>
                     <FormError message={errors.password} />
                 </div>
                 <div className="input-wrapper">
                     <input type={showPassword ? "text" : "password"} id="password" name="password" className={errors.password ? "input-error" : "" } />
-                    <button type="button" className="input-eye" onClick={() => setShowPassword(p => !p)} aria-label={showPassword ? "Verberg wachtwoord" : "Toon wachtwoord"}>
+                    <button type="button" className="input-eye" onClick={() => setShowPassword(p => !p)} aria-label={showPassword ? "Hide password" : "Show password"}>
                         {showPassword ? <EyeOff size={18} strokeWidth={1.8} /> : <Eye size={18} strokeWidth={1.8} />}
                     </button>
                 </div>
             </div>
-            <Button type="submit" loading={isLoading}>Inloggen</Button>
+            <Button type="submit" loading={isLoading}>Log in</Button>
         </form>
     );
 }
