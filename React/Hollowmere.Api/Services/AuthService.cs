@@ -38,6 +38,7 @@ public class AuthService : IAuthService
         {
             Id = member.Id,
             Name = member.Name,
+            Email = member.Email,
             Trained = member.Trained,
             Quartermaster = member.Quartermaster,
             Token = GenerateToken(member)
@@ -53,6 +54,7 @@ public class AuthService : IAuthService
         {
             Id = member.Id,
             Name = member.Name,
+            Email = member.Email,
             Trained = member.Trained,
             Quartermaster = member.Quartermaster,
             Token = GenerateToken(member)
@@ -68,6 +70,7 @@ public class AuthService : IAuthService
         {
             Id = member.Id,
             Name = member.Name,
+            Email = member.Email,
             Trained = member.Trained,
             Quartermaster = member.Quartermaster
         };

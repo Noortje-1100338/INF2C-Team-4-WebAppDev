@@ -265,22 +265,20 @@ function QuestPage() {
   async function transferLeadership(
     questId: number,
     newLeaderId: number,
-  ): Promise<void> {
+  ): Promise<string | null> {
     const quest = quests.find((item) => item.id === questId);
     if (!quest || quest.leaderId !== activeMember.id || quest.cancelled) {
-      setNotice("Only the leader can transfer leadership.");
-      return;
+      return "Only the leader can transfer leadership.";
     }
 
     try {
       const updatedQuest = await transferQuestLeadership(questId, newLeaderId);
       applyQuestUpdate(updatedQuest, "Leadership was transferred.");
+      return null;
     } catch (error) {
-      setNotice(
-        error instanceof Error
-          ? error.message
-          : "Leadership could not be transferred.",
-      );
+      return error instanceof Error
+        ? error.message
+        : "Leadership could not be transferred.";
     }
   }
 

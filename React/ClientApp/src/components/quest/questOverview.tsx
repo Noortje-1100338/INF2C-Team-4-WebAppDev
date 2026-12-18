@@ -2,7 +2,6 @@ import { useState } from "react";
 import Button from "../ui/button/button";
 import {
   questCreatures,
-  questMembers,
   type Quest,
   type QuestMember,
 } from "../../services/questRepository";
@@ -16,7 +15,7 @@ interface QuestOverviewProps {
   onEdit: (quest: Quest) => void;
   onCancelQuest: (quest: Quest) => void;
   onDelete: (quest: Quest) => void;
-  onTransfer: (questId: number, memberId: number) => void;
+  onTransfer: (questId: number, memberId: number) => Promise<string | null>;
 }
 
 interface QuestCardProps {
@@ -28,7 +27,7 @@ interface QuestCardProps {
   onEdit: (quest: Quest) => void;
   onCancelQuest: (quest: Quest) => void;
   onDelete: (quest: Quest) => void;
-  onTransfer: (questId: number, memberId: number) => void;
+  onTransfer: (questId: number, memberId: number) => Promise<string | null>;
 }
 
 type QuestOwnerFilter = "all" | "mine";
@@ -77,10 +76,11 @@ function formatDate(date: Date): string {
 function getAvailableMembers(quest: Quest): QuestMember[] {
   return quest.requests
     .filter((request) => request.confirmed)
-    .map((request) =>
-      questMembers.find((member) => member.id === request.memberId),
-    )
-    .filter((member): member is QuestMember => member !== undefined);
+    .map((request) => ({
+      id: request.memberId,
+      name: request.memberName,
+      trained: request.memberTrained,
+    }));
 }
 
 function QuestCard({
@@ -97,10 +97,17 @@ function QuestCard({
   const [newLeaderId, setNewLeaderId] = useState<number | null>(null);
   const [isRequesting, setIsRequesting] = useState(false);
   const [requestError, setRequestError] = useState("");
+  const [isTransferring, setIsTransferring] = useState(false);
+  const [transferError, setTransferError] = useState("");
+  const [transferStatus, setTransferStatus] = useState("");
   const leader =
     quest.leaderId === currentMember.id
       ? currentMember
-      : questMembers.find((member) => member.id === quest.leaderId);
+      : {
+          id: quest.leaderId,
+          name: quest.leaderName,
+          trained: quest.leaderTrained,
+        };
   const creature = getCreature(quest.creatureId);
   const confirmedRequests = quest.requests.filter(
     (request) => request.confirmed,
@@ -125,12 +132,30 @@ function QuestCard({
   const returnDate = new Date(departure);
   returnDate.setDate(returnDate.getDate() + quest.durationDays);
 
-  function transferLeader(): void {
-    if (newLeaderId === null) {
+  async function transferLeader(): Promise<void> {
+    if (newLeaderId === null || isTransferring) {
       return;
     }
-    onTransfer(quest.id, newLeaderId);
-    setNewLeaderId(null);
+    setIsTransferring(true);
+    setTransferError("");
+    setTransferStatus("");
+    try {
+      const error = await onTransfer(quest.id, newLeaderId);
+      if (error) {
+        setTransferError(error);
+        return;
+      }
+      setNewLeaderId(null);
+      setTransferStatus("Leadership was transferred.");
+    } catch (error) {
+      setTransferError(
+        error instanceof Error
+          ? error.message
+          : "Leadership could not be transferred.",
+      );
+    } finally {
+      setIsTransferring(false);
+    }
   }
 
   async function requestPlace(): Promise<void> {
@@ -224,9 +249,11 @@ function QuestCard({
                     const member =
                       request.memberId === currentMember.id
                         ? currentMember
-                        : questMembers.find(
-                            (candidate) => candidate.id === request.memberId,
-                          );
+                        : {
+                            id: request.memberId,
+                            name: request.memberName,
+                            trained: request.memberTrained,
+                          };
                     const canJoin =
                       !creature?.dangerous || Boolean(member?.trained);
 
@@ -292,7 +319,9 @@ function QuestCard({
                 Delete quest
               </Button>
 
-              {!quest.cancelled && availableMembers.length > 0 && (
+              {!quest.cancelled &&
+                !hasDeparted &&
+                availableMembers.length > 0 && (
                 <div className="quest-transfer">
                   <label htmlFor={`transfer-${quest.id}`}>
                     Transfer leadership
@@ -301,6 +330,7 @@ function QuestCard({
                     <select
                       id={`transfer-${quest.id}`}
                       value={newLeaderId ?? ""}
+                      disabled={isTransferring}
                       onChange={(event) =>
                         setNewLeaderId(Number(event.target.value))
                       }
@@ -314,15 +344,25 @@ function QuestCard({
                     </select>
                     <Button
                       size="small"
-                      disabled={!newLeaderId}
-                      onClick={transferLeader}
+                      disabled={!newLeaderId || isTransferring}
+                      onClick={() => void transferLeader()}
                     >
-                      Transfer
+                      {isTransferring ? "Transferring..." : "Transfer"}
                     </Button>
                   </div>
+                  {transferError && (
+                    <p className="quest-transfer-feedback error" role="alert">
+                      {transferError}
+                    </p>
+                  )}
                 </div>
               )}
             </div>
+          )}
+          {transferStatus && (
+            <p className="quest-transfer-feedback" role="status">
+              {transferStatus}
+            </p>
           )}
         </div>
       </details>
