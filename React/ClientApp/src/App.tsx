@@ -6,6 +6,7 @@ import QuestPage from "./pages/questPage";
 import ArchivePage from "./pages/archivePage";
 import ReportDetailsPage from "./pages/reportDetailsPage";
 import AuthPage from "./pages/auth/authPage";
+import HomePage from "./pages/homePage";
 import "./global.css";
 import { useState, useEffect } from "react";
 import {
@@ -13,12 +14,10 @@ import {
   Sword,
   ScrollText,
   Trees,
-  BookOpen,
-  Bug,
-  UserRound,
   ChevronLeft,
   ChevronRight,
   X,
+  UserRound,
 } from "lucide-react";
 import GearDetailPage from "./pages/detailGear/gearDetailPage";
 import { ToastProvider } from "./context/toastContext";
@@ -31,8 +30,6 @@ const navItems = [
   { to: "/armory", label: "Armory", icon: Sword },
   { to: "/quest", label: "Quests", icon: ScrollText },
   { to: "/archive", label: "Archive", icon: Trees },
-  { to: "/gear", label: "Gear", icon: BookOpen },
-  { to: "/bugs", label: "Bugs", icon: Bug },
   { to: "/profile", label: "Profile", icon: UserRound },
 ];
 
@@ -121,6 +118,7 @@ function AppLayout() {
 
       <main className="content">
         <Routes>
+          <Route path="/" element={<HomePage />} />
           <Route path="/armory" element={<ArmoryPage />} />
           <Route path="/quest" element={<QuestPage />} />
           <Route path="/archive" element={<ArchivePage />} />
