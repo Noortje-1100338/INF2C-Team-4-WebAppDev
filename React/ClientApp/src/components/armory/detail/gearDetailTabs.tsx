@@ -11,7 +11,7 @@ interface GearDetailTabsProps {
 }
 
 function formatDate(value: string) {
-    return new Date(value).toLocaleDateString("nl-NL", { day: "numeric", month: "long", year: "numeric" });
+    return new Date(value).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 }
 
 function GearDetailTabs({ gear }: GearDetailTabsProps) {
@@ -31,16 +31,16 @@ function GearDetailTabs({ gear }: GearDetailTabsProps) {
 
 
     return (
-        <section className="gear-detail-tabs" aria-label="Extra informatie">
+        <section className="gear-detail-tabs" aria-label="Extra information">
             <div className="gear-detail-tab-list" role="tablist">
                 <button type="button" className={`gear-detail-tab ${activeTab === "history" ? "is-active" : ""}`} role="tab" aria-selected={activeTab === "history"} onClick={() => setActiveTab("history")}>
                     <Clock3 size={14} strokeWidth={1.6} aria-hidden="true" />
-                    <span>Uitleengeschiedenis</span>
+                    <span>Loan history</span>
                 </button>
 
                 <button type="button" className={`gear-detail-tab ${activeTab === "conditions" ? "is-active" : ""}`} role="tab" aria-selected={activeTab === "conditions"} onClick={() => setActiveTab("conditions")}>
                     <BookOpen size={14} strokeWidth={1.6} aria-hidden="true" />
-                    <span>Uitleenvoorwaarden</span>
+                    <span>Loan conditions</span>
                 
                 </button>
             </div>
@@ -49,26 +49,26 @@ function GearDetailTabs({ gear }: GearDetailTabsProps) {
                 <div className="gear-detail-tab-panel" role="tabpanel">
                     <div className="gear-detail-history-header">
                         <div className="gear-detail-history-return">
-                            <h3>Laatste teruggebracht</h3>
+                            <h3>Last returned</h3>
                             <p className="gear-detail-history-meta">
                                 {lastReturned
                                     ? `${lastReturned.memberName} · ${formatDate(lastReturned.returnedAt!)}`
-                                    : "Deze uitrusting is nog nooit teruggebracht"}
+                                    : "This gear has never been returned"}
                             </p>
 
-                            <h3>Toestand bij terugkomst</h3>
-                            <p>{lastReturned ? lastReturned.conditionNote : "Er is nog geen retournotitie vastgelegd"}</p>
+                            <h3>Condition on return</h3>
+                            <p>{lastReturned ? lastReturned.conditionNote : "No return note has been recorded yet"}</p>
                         </div>
 
                         <div className="gear-detail-history-list">
                             <div className="gear-detail-history-heading">
-                                <h3>Eerdere uitleningen</h3>
-                                <span>{loans.length} {loans.length === 1 ? "uitlening" : "uitleningen"}</span>
+                                <h3>Previous loans</h3>
+                                <span>{loans.length} {loans.length === 1 ? "loan" : "loans"}</span>
                             </div>
                             {loans.length === 0 ? (
                                 <p className="gear-detail-history-state">
                                     <Clock3 size={14} strokeWidth={1.6} aria-hidden="true" />
-                                    <span>Er zijn nog geen uitleningen</span>
+                                    <span>There are no previous loans</span>
                                 </p>
                             ) : (
                                 <ul className="gear-detail-history-items">
@@ -76,7 +76,7 @@ function GearDetailTabs({ gear }: GearDetailTabsProps) {
                                         <li key={loan.id} className="gear-detail-history-item">
                                             <span>{loan.memberName}</span>
                                             <span className="gear-detail-history-meta">
-                                                {formatDate(loan.startDate)} - {loan.returnedAt ? formatDate(loan.returnedAt) : "Nog in gebruik"}
+                                                {formatDate(loan.startDate)} - {loan.returnedAt ? formatDate(loan.returnedAt) : "Still in use"}
                                             </span>
                                         </li>
                                     ))}
@@ -90,22 +90,22 @@ function GearDetailTabs({ gear }: GearDetailTabsProps) {
                     <div className="gear-detail-condition-list">
                         <p> <Check size={14} strokeWidth={1.8} aria-hidden="true" />
                             {gear.dangerous
-                                ? "Deze uitrusting is gevaarlijk: Alleen getrained leden mogen mogen hem lenen"
-                                : "Deze uitrusting is veilig: Alle leden mogen hem lenen"}
+                                ? "This gear is dangerous: Only trained members may borrow it"
+                                : "This gear is safe: All members may borrow it"}
                         </p>
                         <p>
                             <Check size={14} strokeWidth={1.8} aria-hidden="true" />
                             {maxLoanDays === null
-                                ? "De maximale uitleenperiode wordt bepaald door de gilde "
-                                : `Je mag dez uitrusting ${maxLoanDays} dagen lenen`}
+                                ? "The maximum loan period is determined by the guild"
+                                : `You may borrow this gear for ${maxLoanDays} days`}
                         </p>
                         <p>
                             <Check size={14} strokeWidth={1.8} aria-hidden="true" />
-                            Retour word vastgelegd door de lener of kwartiermeester
+                            The return is recorded by the borrower or the quartermaster.
                         </p>
                         <p>
                             <Check size={14} strokeWidth={1.8} aria-hidden="true" />
-                            Bij het inleveren schrijf je een notitie over de toestand
+                            When returning the gear, please write a note about its condition.
                         </p>
                     </div>
                 </div>

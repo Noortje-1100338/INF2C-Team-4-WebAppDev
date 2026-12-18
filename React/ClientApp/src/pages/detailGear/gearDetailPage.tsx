@@ -55,7 +55,7 @@ function GearDetailPage() {
   if (!gear) {
     return (
       <main>
-        <p>Uitrusting niet gevonden</p>
+        <p>Gear not found</p>
       </main>
     );
   }
@@ -77,8 +77,8 @@ function GearDetailPage() {
       <Modal
         isOpen={loanModal.isOpen}
         onClose={loanModal.closeModal}
-        eyebrow="Uitrusting"
-        title="Uitrusting lenen"
+        eyebrow="Gear"
+        title="Borrow gear"
       >
         <LoanForm
           gearId={Number(id)}
@@ -91,11 +91,12 @@ function GearDetailPage() {
         <Modal
           isOpen={returnModal.isOpen}
           onClose={returnModal.closeModal}
-          eyebrow="Uitrusting"
-          title="Uitrusting inleveren"
+          eyebrow="Gear"
+          title="Return gear"
         >
           <ReturnForm
             loanId={gear.activeLoanId}
+            currentCondition={gear.condition}
             onCancel={returnModal.closeModal}
             onReturned={handleReturned}
           />
@@ -105,8 +106,8 @@ function GearDetailPage() {
       <Modal
         isOpen={retireModal.isOpen}
         onClose={retireModal.closeModal}
-        eyebrow="Uitrusting"
-        title="Buiten dienst stellen"
+        eyebrow="Gear"
+        title="Retire gear"
       >
         <RetireForm
           gearId={gear.id}

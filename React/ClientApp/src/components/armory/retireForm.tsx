@@ -21,10 +21,10 @@ function RetireForm({ gearId, gearName, onCancel, onRetired }: RetireFormProps) 
         try {
             setIsLoading(true);
             const gear = await retireGearItem(gearId);
-            showToast({ type: "success", title: "Uitrusting buiten dienst gesteld"});
+            showToast({ type: "success", title: "Gear retired"});
             onRetired(gear);
         } catch (error) {
-            showToast({ type: "error", title: "Buiten dienst stellen mislukt", message: error instanceof Error ? error.message : undefined});
+            showToast({ type: "error", title: "Retiring gear failed", message: error instanceof Error ? error.message : undefined});
         } finally {
             setIsLoading(false);
         }
@@ -32,12 +32,12 @@ function RetireForm({ gearId, gearName, onCancel, onRetired }: RetireFormProps) 
 
     return (
         <form className="gear-form" onSubmit={handleSubmit}>
-            <p>Je staat op het punt <strong>{gearName}</strong> buiten dienst te stellen.
-            De uitrusting verdwijnt uit het overzicht van de leden en kan nooit meer geleend worden. Dit kan je niet ongedaan maken.</p>
+            <p>You are about to retire <strong>{gearName}</strong>.
+            The gear will be removed from the members' overview and can no longer be borrowed. This cannot be undone.</p>
 
             <div className="modal-actions">
-                <Button type="submit" variant="danger" loading={isLoading}>Buiten dienst stellen</Button>
-                <Button type="button" variant="secondary" onClick={onCancel}>Annuleren</Button>
+                <Button type="submit" variant="danger" loading={isLoading}>Retire gear</Button>
+                <Button type="button" variant="secondary" onClick={onCancel}>Cancel</Button>
             </div>
         </form>
     )

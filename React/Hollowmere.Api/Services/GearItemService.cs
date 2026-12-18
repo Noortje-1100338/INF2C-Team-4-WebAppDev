@@ -51,8 +51,11 @@ public class GearItemService : IGearItemService
     {
         var member = await _members.GetIdByAsync(memberId);
         if (member is null or { Quartermaster: false })
-            throw new InvalidOperationException("Alleen kwartiermeesters kunnen uitrusting toevoegen.");
-
+            throw new InvalidOperationException("Only quartermasters can add gear.");
+        if (!GearKinds.IsValid(request.Kind))
+            throw new InvalidOperationException("Choose a valid kind of gear.");
+        if (!GearConditions.IsValid(request.Condition))
+            throw new InvalidOperationException("Choose a valid condition for the gear.");
         var imageUrl = string.IsNullOrEmpty(request.ImageUrl)
             ? string.Empty
             : await SaveImageAsync(request.ImageUrl);
@@ -76,17 +79,17 @@ public class GearItemService : IGearItemService
     public async Task<GearItemResponse> RetireAsync(int id, int memberId)
     {
         if (!await IsQuartermasterAsync(memberId))
-            throw new InvalidOperationException("Alleen quartermasters kunnen uitrusting buiten dienst stellen.");
+            throw new InvalidOperationException("Only quartermasters can retire gear.");
 
         var item = await _gear.GetByIdAsync(id);
         if (item is null)
-            throw new InvalidOperationException("Uitrusting niet gevonden");
+            throw new InvalidOperationException("Gear not found.");
         if (item.Retired)
-            throw new InvalidOperationException("Deze uitrusting is al buiten dienst");
+            throw new InvalidOperationException("This gear is already retired.");
 
         var loan = await _loans.GetActiveForGearAsync(id);
         if (loan != null)
-            throw new InvalidOperationException($"Deze uitrusting is nog uitgeleend aan {loan.Member.Name}. Laat die het eerst inleveren");
+            throw new InvalidOperationException($"This gear is still on loan to {loan.Member.Name}. It must be returned first.");
 
         item.Retired = true;
         await _gear.SaveChangesAsync();
@@ -116,7 +119,7 @@ public class GearItemService : IGearItemService
         var ext = match.Groups["ext"].Value.ToLowerInvariant();
         if (ext == "jpeg") ext = "jpg";
         if (ext is not ("jpg" or "png" or "gif" or "webp"))
-            throw new InvalidOperationException("Ongeldig afbeeldingstype.");
+            throw new InvalidOperationException("Invalid image type.");
 
         var bytes = Convert.FromBase64String(match.Groups["data"].Value);
 

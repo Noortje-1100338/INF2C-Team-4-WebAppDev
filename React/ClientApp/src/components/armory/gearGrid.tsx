@@ -10,7 +10,7 @@ interface GearGridProps {
 function GearGrid({ items, viewMode }: GearGridProps) {
     if (items.length === 0) {
         return(
-            <p className="gear-grid-empty">Geen uitrusting gevonden. Voeg er eerst 1 toe</p>
+            <p className="gear-grid-empty">No gear found. Add one first.</p>
         )
     }
     return (

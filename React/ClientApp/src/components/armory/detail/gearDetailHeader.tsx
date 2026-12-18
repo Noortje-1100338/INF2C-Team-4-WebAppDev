@@ -18,7 +18,7 @@ function GearDetailHeader({
             <div className="gear-detail-navigation">
                 <Link className="gear-detail-back-link" to="/armory">
                     <ArrowLeft className="gear-detail-back-icon" size={14} strokeWidth={1.8} aria-hidden="true" />
-                    <span> Uitrusting</span>
+                    <span>Gear</span>
                 </Link>
                 <nav className="gear-detail-breadcrumb" aria-label="Breadcrumb">
                     <Link to="/">Hollowmere</Link>
@@ -35,9 +35,9 @@ function GearDetailHeader({
                     
                     <div className="gear-detail-status">
                         {gear.dangerous ? (
-                            <Badge variant="danger">Gevaarlijk</Badge>
+                            <Badge variant="danger">Dangerous</Badge>
                         ) : (
-                            <Badge>Veilig</Badge>
+                            <Badge>Safe</Badge>
                         )}
                     </div>
                 </div>

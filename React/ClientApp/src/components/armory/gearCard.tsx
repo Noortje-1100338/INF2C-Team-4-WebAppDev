@@ -2,6 +2,7 @@ import type { GearItem } from "../../services/gearRepository"
 import Badge from "../ui/badge/badge"
 import Card from "../ui/card/card"
 import "./gearCard.css"
+import { gearKindLabels, gearConditionLabels } from "../../constants/gearLabels"
 import PlaceholderImage from "../ui/placeholderImage/placeholderImage"
 import { Link } from "react-router"
 
@@ -17,14 +18,14 @@ function GearCard({ gear }: GearCardProps) {
         <Card className={`gear-card${isAvailable? "" : " gear-card--unavailable"}`}>
             <div className="gear-card-top">
                 <span className="gear-card-label">
-                    {gear.kind}
+                    {gearKindLabels[gear.kind] || gear.kind}
                 </span>
 
                 <span className="gear-card-column-badge">
                     {gear.dangerous ? ( 
-                        <Badge variant="danger">Gevaarlijk</Badge>
+                        <Badge variant="danger">Dangerous</Badge>
                     ) : (
-                        <Badge>Veilig</Badge>
+                        <Badge>Safe</Badge>
                     )}
                 </span>
             </div>
@@ -35,30 +36,30 @@ function GearCard({ gear }: GearCardProps) {
 
                     <span className="gear-card-row-badge">
                         {gear.dangerous ? (
-                            <Badge variant="danger">Gevaarlijk</Badge>
+                            <Badge variant="danger">Dangerous</Badge>
                         ) : (
-                            <Badge>Veilig</Badge>
+                            <Badge>Safe</Badge>
                         )}
                     </span>
                 </div>
             </div>
 
             <div className="gear-card-image">
-                <PlaceholderImage src={gear.imageUrl} alt={`Afbeelding van ${gear.name}`} />
+                <PlaceholderImage src={gear.imageUrl} alt={`Image of ${gear.name}`} />
             </div>
 
             <dl className="gear-card-facts">
                 <div className="gear-card-fact">
-                    <dt>Toestand</dt>
-                    <dd>{gear.condition}</dd>
+                    <dt>Condition</dt>
+                    <dd>{gearConditionLabels[gear.condition] ?? gear.condition}</dd>
                 </div>
                 <div className="gear-card-fact gear-card-fact-end">
                     <dt>Status</dt>
-                    <dd>{gear.retired ? "Buiten dienst" : isOnLoan ? "Uitgeleend" : "Beschikbaar"}</dd>
+                    <dd>{gear.retired ? "Retired" : isOnLoan ? "On loan" : "Available"}</dd>
                 </div>
             </dl>
             <Link className="gear-card-action" to={`/armory/${gear.id}`}>
-                Bekijk details
+                View details
             </Link>
         </Card>
     )
