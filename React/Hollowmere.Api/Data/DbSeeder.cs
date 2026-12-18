@@ -50,7 +50,50 @@ public static class DbSeeder
         Trained = true,
         Quartermaster = true
     });
+
+    var testMembers = new[]
+    {
+        new Member
+        {
+            Name = "Hans",
+            Email = "hans@test.nl",
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword("hans123"),
+            Trained = true
+        },
+        new Member
+        {
+            Name = "Pieter",
+            Email = "pieter@test.nl",
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword("pieter123"),
+            Trained = true
+        },
+        new Member
+        {
+            Name = "Sanne",
+            Email = "sanne@test.nl",
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword("sanne123"),
+            Trained = false
+        },
+        new Member
+        {
+            Name = "Bas",
+            Email = "bas@test.nl",
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword("bas123"),
+            Trained = false
+        }
+    };
+    var existingMemberEmails = await db.Members
+        .Select(member => member.Email)
+        .ToListAsync();
+    db.Members.AddRange(
+        testMembers.Where(member => !existingMemberEmails.Contains(member.Email)));
     await db.SaveChangesAsync();
+
+    var hans = await db.Members.FirstAsync(member => member.Email == "hans@test.nl");
+    var pieter = await db.Members.FirstAsync(member => member.Email == "pieter@test.nl");
+    var sanne = await db.Members.FirstAsync(member => member.Email == "sanne@test.nl");
+    var bas = await db.Members.FirstAsync(member => member.Email == "bas@test.nl");
+    var memberOne = await db.Members.FirstAsync(member => member.Id == 1);
 
     var creatures = new[]
     {
@@ -164,6 +207,97 @@ public static class DbSeeder
         requests.Where(q => !existingRequestIds.Contains(q.Id))
     );
 
+    await db.SaveChangesAsync();
+
+    var additionalQuests = new[]
+    {
+        new Quest
+        {
+            LeaderId = pieter.Id,
+            Village = "Birch",
+            AreaDescription = "Creeper bij het berkenbos opsporen.",
+            CreatureId = 2,
+            DepartureDate = DateFromNow(12),
+            DurationDays = 2,
+            PartySize = 4,
+            Cancelled = false
+        },
+        new Quest
+        {
+            LeaderId = 3,
+            Village = "Taiga",
+            AreaDescription = "IJzererts verzamelen in de taiga.",
+            CreatureId = null,
+            DepartureDate = DateFromNow(17),
+            DurationDays = 3,
+            PartySize = 4,
+            Cancelled = false
+        },
+        new Quest
+        {
+            LeaderId = hans.Id,
+            Village = "Savanne",
+            AreaDescription = "Skeletons bij de savanne verslaan.",
+            CreatureId = 3,
+            DepartureDate = DateFromNow(21),
+            DurationDays = 4,
+            PartySize = 4,
+            Cancelled = false
+        },
+        new Quest
+        {
+            LeaderId = pieter.Id,
+            Village = "End",
+            AreaDescription = "Enderman in de End opsporen.",
+            CreatureId = 5,
+            DepartureDate = DateFromNow(28),
+            DurationDays = 2,
+            PartySize = 3,
+            Cancelled = false
+        }
+    };
+
+    var persistedAdditionalQuests = new List<Quest>();
+    foreach (var quest in additionalQuests)
+    {
+        var existingQuest = await db.Quests.FirstOrDefaultAsync(existing =>
+            existing.Village == quest.Village &&
+            existing.AreaDescription == quest.AreaDescription);
+        if (existingQuest == null)
+        {
+            db.Quests.Add(quest);
+            await db.SaveChangesAsync();
+            existingQuest = quest;
+        }
+        persistedAdditionalQuests.Add(existingQuest);
+    }
+
+    var additionalRequests = new[]
+    {
+        (Quest: persistedAdditionalQuests[0], Member: hans, Confirmed: true),
+        (Quest: persistedAdditionalQuests[0], Member: sanne, Confirmed: false),
+        (Quest: persistedAdditionalQuests[1], Member: memberOne, Confirmed: true),
+        (Quest: persistedAdditionalQuests[1], Member: sanne, Confirmed: false),
+        (Quest: persistedAdditionalQuests[2], Member: pieter, Confirmed: true),
+        (Quest: persistedAdditionalQuests[2], Member: bas, Confirmed: false),
+        (Quest: persistedAdditionalQuests[3], Member: hans, Confirmed: true),
+        (Quest: persistedAdditionalQuests[3], Member: sanne, Confirmed: false)
+    };
+
+    foreach (var request in additionalRequests)
+    {
+        if (!await db.QuestRequests.AnyAsync(existing =>
+            existing.QuestId == request.Quest.Id &&
+            existing.MemberId == request.Member.Id))
+        {
+            db.QuestRequests.Add(new QuestRequest
+            {
+                QuestId = request.Quest.Id,
+                MemberId = request.Member.Id,
+                Confirmed = request.Confirmed
+            });
+        }
+    }
     await db.SaveChangesAsync();
 
     var gearItems = new[]
