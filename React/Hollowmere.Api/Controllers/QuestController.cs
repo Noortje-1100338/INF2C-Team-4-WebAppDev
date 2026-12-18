@@ -4,6 +4,7 @@ using Hollowmere.Api.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Globalization;
 using System.Security.Claims;
 
 namespace Hollowmere.Api.Controllers;
@@ -171,6 +172,163 @@ public class QuestController : BaseController
     return NoContent();
   }
 
+  [HttpPost("{id}/requests")]
+  public async Task<ActionResult<QuestResponse>> RequestPlace(int id)
+  {
+    var quest = await Context.Quests
+      .Include(item => item.Requests)
+      .FirstOrDefaultAsync(item => item.Id == id);
+    if (quest == null)
+    {
+      return NotFound();
+    }
+
+    var memberId = GetMemberId();
+    if (quest.Cancelled || HasDeparted(quest.DepartureDate))
+    {
+      return BadRequest("Requests are closed for this quest.");
+    }
+    if (quest.LeaderId == memberId)
+    {
+      return BadRequest("The quest leader cannot request a place.");
+    }
+    if (quest.Requests.Any(request => request.MemberId == memberId))
+    {
+      return Conflict("You have already requested a place.");
+    }
+
+    quest.Requests.Add(new QuestRequest { MemberId = memberId });
+    await Context.SaveChangesAsync();
+
+    return Ok(QuestResponse.FromEntity(quest));
+  }
+
+  [HttpPost("{id}/requests/{requestId}/confirm")]
+  public async Task<ActionResult<QuestResponse>> ConfirmRequest(int id, int requestId)
+  {
+    var quest = await Context.Quests
+      .Include(item => item.Requests)
+      .Include(item => item.Creature)
+      .FirstOrDefaultAsync(item => item.Id == id);
+    if (quest == null)
+    {
+      return NotFound();
+    }
+    if (quest.LeaderId != GetMemberId())
+    {
+      return Forbid();
+    }
+    if (quest.Cancelled || HasDeparted(quest.DepartureDate))
+    {
+      return BadRequest("Requests can no longer be confirmed.");
+    }
+
+    var request = quest.Requests.FirstOrDefault(item => item.Id == requestId);
+    if (request == null)
+    {
+      return NotFound();
+    }
+    if (request.Confirmed)
+    {
+      return Conflict("This request has already been confirmed.");
+    }
+    if (quest.Requests.Count(item => item.Confirmed) + 1 >= quest.PartySize)
+    {
+      return BadRequest("The party is full.");
+    }
+
+    var member = await Context.Members.FindAsync(request.MemberId);
+    if (member == null)
+    {
+      return BadRequest("The requesting member does not exist.");
+    }
+    if (quest.Creature?.Dangerous == true && !member.Trained)
+    {
+      return BadRequest("Only trained members can join a quest for a dangerous creature.");
+    }
+
+    request.Confirmed = true;
+    await Context.SaveChangesAsync();
+
+    return Ok(QuestResponse.FromEntity(quest));
+  }
+
+  [HttpPut("{id}/cancel")]
+  public async Task<ActionResult<QuestResponse>> CancelQuest(int id)
+  {
+    var quest = await Context.Quests
+      .Include(item => item.Requests)
+      .FirstOrDefaultAsync(item => item.Id == id);
+    if (quest == null)
+    {
+      return NotFound();
+    }
+    if (quest.LeaderId != GetMemberId())
+    {
+      return Forbid();
+    }
+    if (quest.Cancelled)
+    {
+      return Conflict("The quest has already been cancelled.");
+    }
+
+    quest.Cancelled = true;
+    await Context.SaveChangesAsync();
+
+    return Ok(QuestResponse.FromEntity(quest));
+  }
+
+  [HttpPut("{id}/transfer")]
+  public async Task<ActionResult<QuestResponse>> TransferLeadership(
+    int id, TransferQuestLeadershipRequest request)
+  {
+    var quest = await Context.Quests
+      .Include(item => item.Requests)
+      .Include(item => item.Creature)
+      .FirstOrDefaultAsync(item => item.Id == id);
+    if (quest == null)
+    {
+      return NotFound();
+    }
+
+    var memberId = GetMemberId();
+    if (quest.LeaderId != memberId)
+    {
+      return Forbid();
+    }
+    if (quest.Cancelled || HasDeparted(quest.DepartureDate))
+    {
+      return BadRequest("Leadership can no longer be transferred.");
+    }
+
+    var confirmedRequest = quest.Requests.FirstOrDefault(item =>
+      item.MemberId == request.NewLeaderId && item.Confirmed);
+    if (confirmedRequest == null)
+    {
+      return BadRequest("Choose a member with a confirmed place.");
+    }
+    if (quest.Requests.Any(item => item.MemberId == memberId))
+    {
+      return Conflict("The current leader already has a request for this quest.");
+    }
+
+    var newLeader = await Context.Members.FindAsync(request.NewLeaderId);
+    if (newLeader == null)
+    {
+      return BadRequest("The new leader does not exist.");
+    }
+    if (quest.Creature?.Dangerous == true && !newLeader.Trained)
+    {
+      return BadRequest("Only a trained member can lead a dangerous quest.");
+    }
+
+    confirmedRequest.MemberId = memberId;
+    quest.LeaderId = newLeader.Id;
+    await Context.SaveChangesAsync();
+
+    return Ok(QuestResponse.FromEntity(quest));
+  }
+
   private async Task<string?> ValidateQuestRequest(
     CreateQuestRequest request,
     int memberId)
@@ -196,6 +354,17 @@ public class QuestController : BaseController
     }
 
     return null;
+  }
+
+  private static bool HasDeparted(string departureDate)
+  {
+    return !DateOnly.TryParseExact(
+        departureDate,
+        "yyyy-MM-dd",
+        CultureInfo.InvariantCulture,
+        DateTimeStyles.None,
+        out var date) ||
+      date <= DateOnly.FromDateTime(DateTime.Today);
   }
 
   private int GetMemberId()

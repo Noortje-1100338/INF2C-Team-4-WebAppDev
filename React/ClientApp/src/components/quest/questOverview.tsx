@@ -11,7 +11,7 @@ import "./questOverview.css";
 interface QuestOverviewProps {
   quests: Quest[];
   currentMember: QuestMember;
-  onRequest: (questId: number) => void;
+  onRequest: (questId: number) => Promise<void>;
   onConfirm: (questId: number, requestId: number) => void;
   onEdit: (quest: Quest) => void;
   onCancelQuest: (quest: Quest) => void;
@@ -23,7 +23,7 @@ interface QuestCardProps {
   quest: Quest;
   currentMember: QuestMember;
   today: string;
-  onRequest: (questId: number) => void;
+  onRequest: (questId: number) => Promise<void>;
   onConfirm: (questId: number, requestId: number) => void;
   onEdit: (quest: Quest) => void;
   onCancelQuest: (quest: Quest) => void;
@@ -95,6 +95,8 @@ function QuestCard({
   onTransfer,
 }: QuestCardProps) {
   const [newLeaderId, setNewLeaderId] = useState<number | null>(null);
+  const [isRequesting, setIsRequesting] = useState(false);
+  const [requestError, setRequestError] = useState("");
   const leader =
     quest.leaderId === currentMember.id
       ? currentMember
@@ -129,6 +131,20 @@ function QuestCard({
     }
     onTransfer(quest.id, newLeaderId);
     setNewLeaderId(null);
+  }
+
+  async function requestPlace(): Promise<void> {
+    setIsRequesting(true);
+    setRequestError("");
+    try {
+      await onRequest(quest.id);
+    } catch (error) {
+      setRequestError(
+        error instanceof Error ? error.message : "Could not request a place.",
+      );
+    } finally {
+      setIsRequesting(false);
+    }
   }
 
   return (
@@ -248,9 +264,16 @@ function QuestCard({
             </p>
           )}
           {canRequest && (
-            <Button onClick={() => onRequest(quest.id)}>
-              Request a place
-            </Button>
+            <div>
+              <Button onClick={() => void requestPlace()} disabled={isRequesting}>
+                {isRequesting ? "Requesting..." : "Request a place"}
+              </Button>
+              {requestError && (
+                <p className="quest-request-status" role="alert">
+                  {requestError}
+                </p>
+              )}
+            </div>
           )}
 
           {isLeader && (

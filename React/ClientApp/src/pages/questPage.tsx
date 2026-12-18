@@ -6,12 +6,15 @@ import useModal from "../hooks/useModal";
 import { useEffect, useState } from "react";
 import { useAuthContext } from "../context/authContext";
 import {
+  cancelQuest as cancelQuestRequest,
   createQuest as createQuestRequest,
+  confirmQuestRequest as confirmQuestRequestAction,
   deleteQuest as deleteQuestRequest,
   fetchQuests,
   questCreatures,
   questMembers,
-  saveQuests,
+  requestQuestPlace,
+  transferQuestLeadership,
   updateQuest as updateQuestRequest,
   type Quest,
   type QuestDetails,
@@ -84,26 +87,14 @@ function QuestPage() {
       ? activeMember
       : questMembers.find((member) => member.id === memberId);
 
-  function updateQuests(newQuests: Quest[]): string | null {
-    try {
-      saveQuests(newQuests);
-      setQuestState((current) => ({ ...current, quests: newQuests }));
-      return null;
-    } catch {
-      return "Saving failed.";
-    }
-  }
-
-  function saveQuestChange(
-    questId: number,
-    updatedQuest: Quest,
-    successMessage: string,
-  ): string | null {
-    const error = updateQuests(
-      quests.map((quest) => (quest.id === questId ? updatedQuest : quest)),
-    );
-    setNotice(error ?? successMessage);
-    return error;
+  function applyQuestUpdate(updatedQuest: Quest, successMessage: string): void {
+    setQuestState((current) => ({
+      ...current,
+      quests: current.quests.map((quest) =>
+        quest.id === updatedQuest.id ? updatedQuest : quest,
+      ),
+    }));
+    setNotice(successMessage);
   }
 
   function validateQuest(details: QuestDetails): string | null {
@@ -203,99 +194,26 @@ function QuestPage() {
   }
 
   // Vraag een plek aan
-  function requestPlace(questId: number): void {
-    const quest = quests.find((item) => item.id === questId);
-    if (!quest) {
-      setNotice("This quest no longer exists.");
-      return;
-    }
-    if (quest.cancelled || quest.departureDate <= getLocalToday()) {
-      setNotice("You can no longer request a place.");
-      return;
-    }
-    if (quest.leaderId === activeMember.id) {
-      setNotice("The leader cannot request a place.");
-      return;
-    }
-    if (
-      quest.requests.some((request) => request.memberId === activeMember.id)
-    ) {
-      setNotice("You have already submitted a request.");
-      return;
-    }
-
-    const updatedQuest: Quest = {
-      ...quest,
-      requests: [
-        ...quest.requests,
-        {
-          id: 0,
-          memberId: activeMember.id,
-          confirmed: false,
-        },
-      ],
-    };
-    saveQuestChange(
-      quest.id,
+  async function requestPlace(questId: number): Promise<void> {
+    const updatedQuest = await requestQuestPlace(questId);
+    applyQuestUpdate(
       updatedQuest,
       "Your request is waiting for the leader's confirmation.",
     );
   }
 
-  // Goedkeuren van een aanvraag, controleer rechten en plekken
-  function confirmRequest(questId: number, requestId: number): void {
-    const quest = quests.find((item) => item.id === questId);
-    const request = quest?.requests.find((item) => item.id === requestId);
-    const requestedMember = request && findMember(request.memberId);
-
-    if (!quest || !request || !requestedMember) {
-      setNotice("The request could not be found.");
-      return;
-    }
-    if (quest.leaderId !== activeMember.id) {
-      setNotice("Only the leader can confirm requests.");
-      return;
-    }
-    if (quest.cancelled || quest.departureDate <= getLocalToday()) {
-      setNotice("Requests can no longer be confirmed.");
-      return;
-    }
-    if (request.confirmed) {
-      setNotice("This request has already been confirmed.");
-      return;
-    }
-
-    const confirmedCount = quest.requests.filter(
-      (item) => item.confirmed,
-    ).length;
-    const hasAvailablePlace = confirmedCount + 1 < quest.partySize;
-    if (!hasAvailablePlace) {
-      setNotice("The party is full.");
-      return;
-    }
-
-    const creature = findCreature(quest.creatureId);
-    if (creature?.dangerous && !requestedMember.trained) {
+  async function confirmRequest(questId: number, requestId: number): Promise<void> {
+    try {
+      const updatedQuest = await confirmQuestRequestAction(questId, requestId);
+      applyQuestUpdate(updatedQuest, "The request was confirmed.");
+    } catch (error) {
       setNotice(
-        "Only trained members can join a quest for a dangerous creature.",
+        error instanceof Error ? error.message : "Could not confirm the request.",
       );
-      return;
     }
-
-    const updatedQuest: Quest = {
-      ...quest,
-      requests: quest.requests.map((item) =>
-        item.id === requestId ? { ...item, confirmed: true } : item,
-      ),
-    };
-    saveQuestChange(
-      quest.id,
-      updatedQuest,
-      `${requestedMember.name} was confirmed for the quest.`,
-    );
   }
 
-  function cancelQuest(quest: Quest): void {
+  async function cancelQuest(quest: Quest): Promise<void> {
     if (quest.leaderId !== activeMember.id || quest.cancelled) {
       setNotice("Only the leader can cancel this quest.");
       return;
@@ -308,8 +226,14 @@ function QuestPage() {
       return;
     }
 
-    const updatedQuest = { ...quest, cancelled: true };
-    saveQuestChange(quest.id, updatedQuest, "The quest was cancelled.");
+    try {
+      const updatedQuest = await cancelQuestRequest(quest.id);
+      applyQuestUpdate(updatedQuest, "The quest was cancelled.");
+    } catch (error) {
+      setNotice(
+        error instanceof Error ? error.message : "The quest could not be cancelled.",
+      );
+    }
   }
 
   async function removeQuest(quest: Quest): Promise<void> {
@@ -338,47 +262,26 @@ function QuestPage() {
   }
 
   // Leiderschap overdragen
-  function transferLeadership(questId: number, newLeaderId: number): void {
+  async function transferLeadership(
+    questId: number,
+    newLeaderId: number,
+  ): Promise<void> {
     const quest = quests.find((item) => item.id === questId);
     if (!quest || quest.leaderId !== activeMember.id || quest.cancelled) {
       setNotice("Only the leader can transfer leadership.");
       return;
     }
 
-    const confirmedRequest = quest.requests.find(
-      (request) => request.memberId === newLeaderId && request.confirmed,
-    );
-    if (!confirmedRequest) {
-      setNotice("Choose a member with a confirmed place.");
-      return;
+    try {
+      const updatedQuest = await transferQuestLeadership(questId, newLeaderId);
+      applyQuestUpdate(updatedQuest, "Leadership was transferred.");
+    } catch (error) {
+      setNotice(
+        error instanceof Error
+          ? error.message
+          : "Leadership could not be transferred.",
+      );
     }
-
-    const newLeader = findMember(newLeaderId);
-    if (!newLeader) {
-      setNotice("This member could not be found.");
-      return;
-    }
-
-    const creature = findCreature(quest.creatureId);
-    if (creature?.dangerous && !newLeader.trained) {
-      setNotice("Only a trained member can lead this quest.");
-      return;
-    }
-
-    const updatedQuest: Quest = {
-      ...quest,
-      leaderId: newLeaderId,
-      requests: quest.requests.map((request) =>
-        request.id === confirmedRequest.id
-          ? { ...request, memberId: activeMember.id }
-          : request,
-      ),
-    };
-    saveQuestChange(
-      quest.id,
-      updatedQuest,
-      `Leadership was transferred to ${newLeader.name}.`,
-    );
   }
 
   return (
