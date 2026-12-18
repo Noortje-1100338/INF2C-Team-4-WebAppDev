@@ -85,6 +85,10 @@
     font-size: 0.68rem;
 }
 
+.loan-warning svg {
+    margin-top: -0.15rem;
+}
+
 .loan-chevron {
     flex-shrink: 0;
     color: var(--color-text-muted);
