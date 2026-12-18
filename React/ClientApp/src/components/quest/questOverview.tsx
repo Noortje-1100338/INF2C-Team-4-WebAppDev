@@ -11,7 +11,7 @@ import "./questOverview.css";
 interface QuestOverviewProps {
   quests: Quest[];
   currentMember: QuestMember;
-  onRequest: (questId: number) => void;
+  onRequest: (questId: number) => Promise<void>;
   onConfirm: (questId: number, requestId: number) => void;
   onEdit: (quest: Quest) => void;
   onCancelQuest: (quest: Quest) => void;
@@ -23,7 +23,7 @@ interface QuestCardProps {
   quest: Quest;
   currentMember: QuestMember;
   today: string;
-  onRequest: (questId: number) => void;
+  onRequest: (questId: number) => Promise<void>;
   onConfirm: (questId: number, requestId: number) => void;
   onEdit: (quest: Quest) => void;
   onCancelQuest: (quest: Quest) => void;
@@ -64,10 +64,10 @@ function getToday(): string {
 
 function formatDate(date: Date): string {
   if (Number.isNaN(date.getTime())) {
-    return "Ongeldige datum";
+    return "Invalid date";
   }
 
-  return new Intl.DateTimeFormat("nl-NL", {
+  return new Intl.DateTimeFormat("en-US", {
     day: "numeric",
     month: "long",
     year: "numeric",
@@ -95,6 +95,8 @@ function QuestCard({
   onTransfer,
 }: QuestCardProps) {
   const [newLeaderId, setNewLeaderId] = useState<number | null>(null);
+  const [isRequesting, setIsRequesting] = useState(false);
+  const [requestError, setRequestError] = useState("");
   const leader =
     quest.leaderId === currentMember.id
       ? currentMember
@@ -131,6 +133,20 @@ function QuestCard({
     setNewLeaderId(null);
   }
 
+  async function requestPlace(): Promise<void> {
+    setIsRequesting(true);
+    setRequestError("");
+    try {
+      await onRequest(quest.id);
+    } catch (error) {
+      setRequestError(
+        error instanceof Error ? error.message : "Could not request a place.",
+      );
+    } finally {
+      setIsRequesting(false);
+    }
+  }
+
   return (
     <article
       className={`quest-card${quest.cancelled ? " quest-card-cancelled" : ""}`}
@@ -143,53 +159,53 @@ function QuestCard({
               className={`quest-status${quest.cancelled ? " cancelled" : creature?.dangerous ? " dangerous" : " regular"}`}
             >
               {quest.cancelled
-                ? "Geannuleerd"
+                ? "Cancelled"
                 : creature?.dangerous
-                  ? "Gevaarlijk"
-                  : "Regulier"}
+                  ? "Dangerous"
+                  : "Regular"}
             </span>
           </h3>
           <p className="quest-card-summary-meta">
-            Vertrek {formatDate(departure)} ·{" "}
+            Departure {formatDate(departure)} ·{" "}
             {freePlaces > 0
-              ? `${freePlaces} ${freePlaces === 1 ? "plek" : "plekken"} vrij`
-              : "Partij compleet"}
+              ? `${freePlaces} ${freePlaces === 1 ? "place" : "places"} available`
+              : "Party complete"}
           </p>
           <span className="quest-card-action">Details</span>
         </summary>
 
         <div className="quest-card-expanded">
           <p className="quest-leader">
-            Leider: {leader?.name ?? "Onbekend"}
-            {leader?.trained ? " · Getraind" : ""}
+            Leader: {leader?.name ?? "Unknown"}
+            {leader?.trained ? " · Trained" : ""}
           </p>
           <p className="quest-description">{quest.areaDescription}</p>
           {creature && (
             <p
               className={`quest-creature${creature.dangerous ? " dangerous" : ""}`}
             >
-              Wezen: {creature.name} ({creature.region})
-              {creature.dangerous && " - Gevaarlijk"}
+              Creature: {creature.name} ({creature.region})
+              {creature.dangerous && " - Dangerous"}
             </p>
           )}
           <div className="quest-dates">
             <p>
-              <span>Terug verwacht</span>
+              <span>Expected return</span>
               <strong>{formatDate(returnDate)}</strong>
             </p>
             <p>
-              <span>Duur</span>
-              <strong>{quest.durationDays} dagen</strong>
+              <span>Duration</span>
+              <strong>{quest.durationDays} days</strong>
             </p>
           </div>
           <div className="quest-party">
             <p>
-              Plekken: {usedPlaces} van {quest.partySize} bezet
+              Places: {usedPlaces} of {quest.partySize} filled
             </p>
             <div
               className="quest-party-progress"
               role="progressbar"
-              aria-label="Bezetting van de questpartij"
+              aria-label="Quest party capacity"
               aria-valuemin={0}
               aria-valuemax={quest.partySize}
               aria-valuenow={usedPlaces}
@@ -199,9 +215,9 @@ function QuestCard({
           </div>
           {isLeader && (
             <div className="quest-requests">
-              <h4>Aanvragen</h4>
+              <h4>Requests</h4>
               {quest.requests.length === 0 ? (
-                <p>Er zijn nog geen aanvragen.</p>
+                <p>There are no requests yet.</p>
               ) : (
                 <ul>
                   {quest.requests.map((request) => {
@@ -217,9 +233,9 @@ function QuestCard({
                     return (
                       <li key={request.id}>
                         <span>
-                          {member?.name ?? "Onbekend lid"}
-                          {member?.trained ? " (getraind)" : ""}:{" "}
-                          {request.confirmed ? "Bevestigd" : "Aanvraag"}
+                          {member?.name ?? "Unknown member"}
+                          {member?.trained ? " (trained)" : ""}:{" "}
+                          {request.confirmed ? "Confirmed" : "Request"}
                         </span>
                         {!request.confirmed && canConfirm && (
                           <Button
@@ -227,7 +243,7 @@ function QuestCard({
                             onClick={() => onConfirm(quest.id, request.id)}
                             disabled={!canJoin}
                           >
-                            Bevestigen
+                            Confirm
                           </Button>
                         )}
                       </li>
@@ -241,16 +257,23 @@ function QuestCard({
           {!isLeader && currentRequest && !quest.cancelled && (
             <p className="quest-request-status" role="status">
               {currentRequest.confirmed
-                ? "Je plek is bevestigd."
+                ? "Your place is confirmed."
                 : hasDeparted
-                  ? "Je aanvraag is niet voor vertrek bevestigd; je blijft thuis."
-                  : "Je aanvraag wacht op bevestiging van de leider."}
+                  ? "Your request was not confirmed before departure; you stay home."
+                  : "Your request is waiting for the leader's confirmation."}
             </p>
           )}
           {canRequest && (
-            <Button onClick={() => onRequest(quest.id)}>
-              Vraag een plek aan
-            </Button>
+            <div>
+              <Button onClick={() => void requestPlace()} disabled={isRequesting}>
+                {isRequesting ? "Requesting..." : "Request a place"}
+              </Button>
+              {requestError && (
+                <p className="quest-request-status" role="alert">
+                  {requestError}
+                </p>
+              )}
+            </div>
           )}
 
           {isLeader && (
@@ -258,21 +281,21 @@ function QuestCard({
               {!quest.cancelled && (
                 <>
                   <Button variant="secondary" onClick={() => onEdit(quest)}>
-                    Quest wijzigen
+                    Edit quest
                   </Button>
                   <Button variant="danger" onClick={() => onCancelQuest(quest)}>
-                    Quest annuleren
+                    Cancel quest
                   </Button>
                 </>
               )}
               <Button variant="danger" onClick={() => onDelete(quest)}>
-                Quest verwijderen
+                Delete quest
               </Button>
 
               {!quest.cancelled && availableMembers.length > 0 && (
                 <div className="quest-transfer">
                   <label htmlFor={`transfer-${quest.id}`}>
-                    Leiderschap overdragen
+                    Transfer leadership
                   </label>
                   <div>
                     <select
@@ -282,7 +305,7 @@ function QuestCard({
                         setNewLeaderId(Number(event.target.value))
                       }
                     >
-                      <option value="">Kies een bevestigd lid</option>
+                      <option value="">Choose a confirmed member</option>
                       {availableMembers.map((member) => (
                         <option key={member.id} value={member.id}>
                           {member.name}
@@ -294,7 +317,7 @@ function QuestCard({
                       disabled={!newLeaderId}
                       onClick={transferLeader}
                     >
-                      Overdragen
+                      Transfer
                     </Button>
                   </div>
                 </div>
@@ -319,7 +342,7 @@ function QuestOverview({
 }: QuestOverviewProps) {
   const [questFilter, setQuestFilter] = useState<QuestOwnerFilter>("all");
   const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
-  const [dateFilter, setDateFilter] = useState<DateFilter>("all");
+  const [dateFilter, setDateFilter] = useState<DateFilter>("upcoming");
   const [dateSortOrder, setDateSortOrder] =
     useState<DateSortOrder>("soonest");
   const today = getToday();
@@ -346,76 +369,86 @@ function QuestOverview({
         first.id - second.id
       );
     });
+  const heading =
+    dateFilter === "upcoming"
+      ? questFilter === "mine"
+        ? "My upcoming quests"
+        : "Upcoming quests"
+      : dateFilter === "past"
+        ? questFilter === "mine"
+          ? "My past quests"
+          : "Past quests"
+        : questFilter === "mine"
+          ? "My quests"
+          : "All quests";
 
   return (
     <section className="quest-overview" aria-labelledby="quest-overview-title">
       <div className="quest-overview-heading">
         <div>
           <p className="modal-eyebrow">Quest board</p>
-          <h2 id="quest-overview-title">
-            {questFilter === "mine" ? "Mijn quests" : "Alle quests"}
-          </h2>
+          <h2 id="quest-overview-title">{heading}</h2>
         </div>
       </div>
 
       <div className="quest-filter-panel">
         <div className="quest-filter-heading">
-          <h3>Filter en sorteer</h3>
+          <h3>Filter and sort</h3>
           <p aria-live="polite">
             {visibleQuests.length}{" "}
-            {visibleQuests.length === 1 ? "quest" : "quests"} getoond
+            {visibleQuests.length === 1 ? "quest" : "quests"} shown
           </p>
         </div>
         <div className="quest-filters">
           <label className="quest-filter-control">
-            <span>Geplaatst door</span>
+            <span>Posted by</span>
             <select
               value={questFilter}
               onChange={(event) =>
                 setQuestFilter(event.target.value as QuestOwnerFilter)
               }
             >
-              <option value="all">Iedereen ({quests.length})</option>
-              <option value="mine">Mijn quests ({myQuests.length})</option>
+              <option value="all">Everyone ({quests.length})</option>
+              <option value="mine">My quests ({myQuests.length})</option>
             </select>
           </label>
           <label className="quest-filter-control">
-            <span>Questsoort</span>
+            <span>Quest type</span>
             <select
               value={typeFilter}
               onChange={(event) =>
                 setTypeFilter(event.target.value as TypeFilter)
               }
             >
-              <option value="all">Alle quests</option>
-              <option value="dangerous">Gevaarlijk</option>
-              <option value="regular">Regulier</option>
-              <option value="cancelled">Geannuleerd</option>
+              <option value="all">All quests</option>
+              <option value="dangerous">Dangerous</option>
+              <option value="regular">Regular</option>
+              <option value="cancelled">Cancelled</option>
             </select>
           </label>
           <label className="quest-filter-control">
-            <span>Vertrekdatum</span>
+            <span>Departure date</span>
             <select
               value={dateFilter}
               onChange={(event) =>
                 setDateFilter(event.target.value as DateFilter)
               }
             >
-              <option value="all">Alle datums</option>
-              <option value="upcoming">{`Aankomend (${upcomingCount})`}</option>
-              <option value="past">{`Afgelopen (${pastCount})`}</option>
+              <option value="all">All dates</option>
+              <option value="upcoming">{`Upcoming (${upcomingCount})`}</option>
+              <option value="past">{`Past (${pastCount})`}</option>
             </select>
           </label>
           <label className="quest-filter-control">
-            <span>Sorteren op</span>
+            <span>Sort by</span>
             <select
               value={dateSortOrder}
               onChange={(event) =>
                 setDateSortOrder(event.target.value as DateSortOrder)
               }
             >
-              <option value="soonest">Eerstvolgende eerst</option>
-              <option value="latest">Verste weg eerst</option>
+              <option value="soonest">Soonest first</option>
+              <option value="latest">Latest first</option>
             </select>
           </label>
         </div>
@@ -426,8 +459,8 @@ function QuestOverview({
           {questFilter === "mine" &&
           typeFilter === "all" &&
           dateFilter === "all"
-            ? "Je hebt nog geen quests geplaatst."
-            : "Geen quests gevonden met deze filters."}
+            ? "You have not posted any quests yet."
+            : "No quests match these filters."}
         </p>
       ) : (
         <div className="quest-grid">
