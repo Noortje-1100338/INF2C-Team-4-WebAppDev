@@ -17,6 +17,7 @@ import {
   ChevronLeft,
   ChevronRight,
   X,
+  UserRound,
 } from "lucide-react";
 import GearDetailPage from "./pages/detailGear/gearDetailPage";
 import { ToastProvider } from "./context/toastContext";
@@ -29,6 +30,7 @@ const navItems = [
   { to: "/armory", label: "Armory", icon: Sword },
   { to: "/quest", label: "Quests", icon: ScrollText },
   { to: "/archive", label: "Archive", icon: Trees },
+  { to: "/profile", label: "Profile", icon: UserRound },
 ];
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
