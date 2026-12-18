@@ -16,8 +16,13 @@
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
+    padding: 0;
+    background: none;
+    border: 0;
     color: var(--color-primary);
+    font: inherit;
     text-decoration: none;
+    cursor: pointer;
 }
 
 .gear-detail-back-icon {

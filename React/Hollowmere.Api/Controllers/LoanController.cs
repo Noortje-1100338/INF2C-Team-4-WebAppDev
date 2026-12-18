@@ -25,6 +25,13 @@ public class LoanController : ControllerBase
         return Ok(loans);
     }
 
+    [HttpGet("mine")]
+    public async Task<IActionResult> GetMine()
+    {
+        var loans = await _service.GetMineAsync(GetMemberId());
+        return Ok(loans);
+    }
+
     [HttpGet("gear/{gearId}")]
     public async Task<IActionResult> GetForGear(int gearId)
     {
