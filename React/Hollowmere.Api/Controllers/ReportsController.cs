@@ -19,8 +19,12 @@ public class ReportsController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<List<ReportResponse>>> GetAll()
-        => Ok(await _reports.GetAllAsync(GetMemberId()));
+    public async Task<ActionResult<List<ReportResponse>>> GetAll(
+        [FromQuery] string? search,
+        [FromQuery] int? regionId,
+        [FromQuery] int? creatureId,
+        [FromQuery] string? status)
+        => Ok(await _reports.GetAllAsync(GetMemberId(), search, regionId, creatureId, status));
 
     
     [HttpGet("{id:int}")]

@@ -19,13 +19,25 @@ public class ReportService : IReportService
     }
 
     
-    public async Task<List<ReportResponse>> GetAllAsync(int memberId)
+    public async Task<List<ReportResponse>> GetAllAsync(int memberId, string? search = null, int? regionId = null, int? creatureId = null, string? status = null)
     {
-        var reports = await _reports.GetAllAsync();
-        return reports
-            .Where(r => CanSee(r, memberId))
-            .Select(ToResponse)
-            .ToList();
+        var term = string.IsNullOrWhiteSpace(search) ? null : search.Trim().ToLower();
+
+        var reports = await _reports.FindAsync(r => 
+            (r.Status == Filed || r.WriterId == memberId) &&
+        
+            (term == null 
+                || r.Text.ToLower().Contains(term)
+                || r.Region.Name.ToLower().Contains(term)
+                || r.Encounters.Any(e => e.Creature.Name.ToLower().Contains(term))) && 
+        
+            (regionId == null || r.RegionId == regionId) &&
+            (creatureId == null || r.Encounters.Any(e => e.CreatureId == creatureId)) &&
+            (status == null || r.Status == status));
+        
+        return reports.Select(ToResponse).ToList()
+;    
+
     }
 
 

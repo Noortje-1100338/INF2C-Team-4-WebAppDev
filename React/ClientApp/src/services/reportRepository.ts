@@ -26,6 +26,13 @@ export interface NewReport {
     encounters: { creatureId: number; outcome: string}[];
 }
 
+export interface ReportFilters {
+    search?: string;
+    regionId?: number;
+    creatureId?: number;
+    status?: "draft" | "filed"
+}
+
 const API_BASE = '/api/reports';
 
 function toReport(raw: ReportResponse): Report {
@@ -52,8 +59,17 @@ async function errorFrom(res: Response, fallback: string): Promise<Error> {
     return new Error(error?.message ?? fallback);
 }
 
-export async function getReports(): Promise<Report[]> {
-    const res = await fetch(API_BASE, { credentials: 'include' });
+export async function getReports(filters: ReportFilters = {}): Promise<Report[]> {
+    const params = new URLSearchParams();
+    if (filters.search?.trim()) params.set('search', filters.search.trim());
+    if (filters.regionId) params.set('regionId', String(filters.regionId));
+    if (filters.creatureId) params.set('creatureId', String(filters.creatureId));
+    if (filters.status) params.set('status', filters.status);
+
+    const query = params.toString();
+    const url = query ? `${API_BASE}?${query}` : API_BASE;
+    
+    const res = await fetch(url, { credentials: 'include' });
     if (!res.ok) throw await errorFrom(res, 'Rapporten ophalen mislukt');
     const raw: ReportResponse[] = await res.json();
     return raw.map(toReport);
