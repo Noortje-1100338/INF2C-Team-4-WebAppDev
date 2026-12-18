@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { Swords, TriangleAlert } from "lucide-react";
+import { Swords, TriangleAlert, ChevronRight, Package } from "lucide-react";
 import { getMyLoans, type Loan } from "../../services/loanRepository";
 import "./myLoansCard.css";
 
@@ -16,7 +16,13 @@ function dueLabel(days: number) {
     if (days === 0) return "Due today";
     const count = Math.abs(days);
     const unit = count === 1 ? "day" : "days";
-    return days < 0 ? `${count} ${unit} overdue` : `${count} ${unit} remaining`;
+    return days < 0 ? `${count} ${unit} overdue` : `${count} ${unit} left`;
+}
+
+function toneFor(days: number) {
+    if (days < 0) return "is-overdue";
+    if (days <= 3) return "is-soon";
+    return "";
 }
 
 function formatDay(dateValue: string) {
@@ -60,25 +66,27 @@ function MyLoansCard() {
                         return (
                             <li key={loan.id}>
                                 <Link className="loan-row" to={`/armory/${loan.gearId}`}>
-                                    {loan.gearImageUrl
-                                        ? <img className="loan-thumb" src={loan.gearImageUrl} alt="" />
-                                        : <span className="loan-thumb" aria-hidden="true" />}
-                                    
+                                    <span className="loan-thumb">
+                                        {loan.gearImageUrl
+                                            ? <img src={loan.gearImageUrl} alt="" />
+                                            : <Package size={18} strokeWidth={1.8} aria-hidden="true" />}
+                                    </span>
+
                                     <span className="loan-info">
                                         <span className="loan-name">{loan.gearName}</span>
-                                        <span className="loan-due">Return by: {formatDay(loan.dueDate)}</span>
-                                    </span>
-                                    
-                                    <span className={`loan-status ${days < 0 ? "is-overdue" : ""}`}>
-                                        <span>{dueLabel(days)}</span>
+                                        <span className="loan-meta">
+                                            {formatDay(loan.dueDate)}
+                                            <span aria-hidden="true"> · </span>
+                                            <span className={`loan-days ${toneFor(days)}`}>{dueLabel(days)}</span>
+                                        </span>
                                         {days < 0 && (
-                                            <span className="loan-status-note">
-                                                <TriangleAlert size={14} strokeWidth={1.8} aria-hidden="true" />
+                                            <span className="loan-warning">
+                                                <TriangleAlert size={12} strokeWidth={1.8} aria-hidden="true" />
                                                 Return it to borrow again
                                             </span>
                                         )}
                                     </span>
-
+                                    <ChevronRight className="loan-chevron" size={16} strokeWidth={1.8} aria-hidden="true" />
                                 </Link>
                             </li>
                         )

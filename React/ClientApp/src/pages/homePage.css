@@ -52,7 +52,7 @@
 }
 
 .home-card--alert {
-    border-left: 3px solid var(--color-primary);
+    border-left: 3px solid var(--color-danger);
 }
 
 .home-card-header {
@@ -68,16 +68,20 @@
     font-family: 'Cormorant Garamond', serif;
     font-size: 1.35rem;
     font-weight: 600;
+    line-height: 1;
 }
 
 .home-card-icon {
     color: var(--color-primary);
+    flex-shrink: 0;
+    margin-top: -1rem;
 }
 
 .home-card-count {
     color: var(--color-text-muted);
     font-family: 'Jetbrains Mono', monospace;
     font-size: 0.75rem;
+    line-height: 1;
 }
 
 .home-card-empty {

@@ -1,4 +1,4 @@
-import { Link } from "react-router";
+import { Link, useNavigate, useLocation } from "react-router";
 import type { GearItem } from "../../../services/gearRepository";
 import Badge from "../../ui/badge/badge";
 import "./gearDetailHeader.css";
@@ -13,13 +13,20 @@ function GearDetailHeader({
     gear,
     description,
 }: GearDetailHeaderProps) {
+    const navigate = useNavigate();
+    const location = useLocation();
+
+    function handleBack() {
+        if (location.key === "default") navigate("/armory");
+        else navigate(-1);
+    }
     return (
         <header className="gear-detail-header">
             <div className="gear-detail-navigation">
-                <Link className="gear-detail-back-link" to="/armory">
+                <button type="button" className="gear-detail-back-link" onClick={handleBack}>
                     <ArrowLeft className="gear-detail-back-icon" size={14} strokeWidth={1.8} aria-hidden="true" />
-                    <span>Gear</span>
-                </Link>
+                    <span>Go Back</span>
+                </button>
                 <nav className="gear-detail-breadcrumb" aria-label="Breadcrumb">
                     <Link to="/">Hollowmere</Link>
                     <span aria-hidden="true">/</span>
