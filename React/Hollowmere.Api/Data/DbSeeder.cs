@@ -24,16 +24,6 @@ public static class DbSeeder
     db.Members.AddRange(
         members.Where(member => !existingMemberIds.Contains(member.Id)));
 
-    if (!await db.Members.AnyAsync(m => m.Email == "quartermaster@hollowmere.test"))
-        db.Members.Add(new Member
-        {
-            Name = "Quartermaster",
-            Email = "quartermaster@hollowmere.test",
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword("quartermaster"),
-            Trained = true,
-            Quartermaster = true
-        });
-
     var regions = new[]
     {
             new Region { Id = 1, Name = "Swamp" },
@@ -49,6 +39,17 @@ public static class DbSeeder
     db.Regions.AddRange(
         regions.Where(region => !existingRegionIds.Contains(region.Id)));
 
+    await db.SaveChangesAsync();
+
+    if (!await db.Members.AnyAsync(m => m.Email == "quartermaster@hollowmere.test"))
+    db.Members.Add(new Member
+    {
+        Name = "Quartermaster",
+        Email = "quartermaster@hollowmere.test",
+        PasswordHash = BCrypt.Net.BCrypt.HashPassword("quartermaster"),
+        Trained = true,
+        Quartermaster = true
+    });
     await db.SaveChangesAsync();
 
     var creatures = new[]
@@ -169,8 +170,8 @@ public static class DbSeeder
     {
         new GearItem { 
             Id = 1, Name = "Hennep touw", 
-            Kind = "Rope",
-            Condition = "Good",
+            Kind = GearKinds.Rope,
+            Condition = GearConditions.Good,
             Description = "Een stevig touw van hennep.",
             Dangerous = false,
             Retired = false,
@@ -178,8 +179,8 @@ public static class DbSeeder
         },
         new GearItem { 
             Id = 2, Name = "IJzeren zwaard", 
-            Kind = "Sword",
-            Condition = "Good",
+            Kind = GearKinds.Sword,
+            Condition = GearConditions.Good,
             Description = "Een scherp zwaard van ijzer.",
             Dangerous = true,
             Retired = false,
@@ -187,8 +188,8 @@ public static class DbSeeder
         },
         new GearItem { 
             Id = 3, Name = "Houten schild", 
-            Kind = "Shield",
-            Condition = "worn",
+            Kind = GearKinds.Shield,
+            Condition = GearConditions.Worn,
             Description = "Een stevig schild van hout.",
             Dangerous = true,
             Retired = false,
@@ -196,8 +197,8 @@ public static class DbSeeder
         },
         new GearItem { 
             Id = 4, Name = "IJzeren helm", 
-            Kind = "Helmet",
-            Condition = "Good",
+            Kind = GearKinds.Helmet,
+            Condition = GearConditions.New,
             Description = "Een beschermende helm van ijzer.",
             Dangerous = true,
             Retired = false,
@@ -205,8 +206,8 @@ public static class DbSeeder
         },
         new GearItem { 
             Id = 5, Name = "IJzeren harnas", 
-            Kind = "Armor",
-            Condition = "Good",
+            Kind = GearKinds.Armor,
+            Condition = GearConditions.Good,
             Description = "Een beschermend harnas van ijzer.",
             Dangerous = false,
             Retired = true,

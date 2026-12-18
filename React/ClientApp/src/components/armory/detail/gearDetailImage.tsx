@@ -8,9 +8,9 @@ interface GearDetailImageProps {
 
 function GearDetailImage({ gear }: GearDetailImageProps) {
     return (
-        <section className="gear-detail-image-section" aria-label="Afbeelding uitrusting">
+        <section className="gear-detail-image-section" aria-label="Gear image">
             <div className="gear-detail-image">
-                <PlaceholderImage src={gear.imageUrl} alt={`Afbeelding van ${gear.name}`} /> 
+                <PlaceholderImage src={gear.imageUrl} alt={`Image of ${gear.name}`} /> 
             </div>
         </section>
     )

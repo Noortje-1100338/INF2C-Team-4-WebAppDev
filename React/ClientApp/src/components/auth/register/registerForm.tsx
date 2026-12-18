@@ -23,14 +23,14 @@ function RegisterForm({ onSuccess }: { onSuccess: () => void}) {
 
     function validate(name: string, email: string, password: string, confirmPassword: string): RegisterErrors {
         const e: RegisterErrors = {};
-        if (!name.trim()) e.name = "Naam is verplicht";
-        else if (name.trim().length < 3) e.name = "Naam moet minimaal 3 tekens bevatten";
-        if (!email) e.email = "Email is verplicht";
-        else if (!/^[\s\S]*@[\s\S]*\.[\s\S]*$/.test(email)) e.email = "Ongeldig emailadres";
-        if (!password) e.password = "Wachtwoord is verplicht";
-        else if (password.length < 8) e.password = "Wachtwoord moet minimaal 8 tekens bevatten";
-        if (!confirmPassword) e.confirmPassword = "Bevestig wachtwoord is verplicht";
-        else if (confirmPassword !== password) e.confirmPassword = "Wachtwoorden komen niet overeen";
+        if (!name.trim()) e.name = "Name is required";
+        else if (name.trim().length < 3) e.name = "Name must be at least 3 characters long";
+        if (!email) e.email = "Email is required";
+        else if (!/^[\s\S]*@[\s\S]*\.[\s\S]*$/.test(email)) e.email = "Invalid email address";
+        if (!password) e.password = "Password is required";
+        else if (password.length < 8) e.password = "Password must be at least 8 characters long";
+        if (!confirmPassword) e.confirmPassword = "Please confirm your password";
+        else if (confirmPassword !== password) e.confirmPassword = "Passwords do not match";
         return e;
     }
 
@@ -51,10 +51,10 @@ function RegisterForm({ onSuccess }: { onSuccess: () => void}) {
             setIsLoading(true);
             await register(name, email, password);
             form.reset();
-            showToast({ type: "success", title: "Account aangemaakt!" });
+            showToast({ type: "success", title: "Account created!" });
             onSuccess();
         } catch {
-            setErrors({ email: "Email is al in gebruik" });
+            setErrors({ email: "Email is already in use" });
         } finally {
             setIsLoading(false);
         }
@@ -65,7 +65,7 @@ function RegisterForm({ onSuccess }: { onSuccess: () => void}) {
         <form className="auth-form" onSubmit={handleSubmit}>
             <div className="form-group">
                 <div className="form-label-row">
-                    <label htmlFor="name">Naam</label>
+                    <label htmlFor="name">Name</label>
                     <FormError message={errors.name} />
                 </div>
                 <div className="input-wrapper">
@@ -85,29 +85,29 @@ function RegisterForm({ onSuccess }: { onSuccess: () => void}) {
             </div>
             <div className="form-group">
                 <div className="form-label-row">
-                    <label htmlFor="password">Wachtwoord</label>
+                    <label htmlFor="password">Password</label>
                     <FormError message={errors.password} />
                 </div>
                 <div className="input-wrapper">
                     <input type={showPassword ? "text" : "password"} id="password" name="password" className={errors.password ? "input-error" : "" } />
-                    <button type="button" className="input-eye" onClick={() => setShowPassword(p => !p)} aria-label={showPassword ? "Verberg wachtwoord" : "Toon wachtwoord"}>
+                    <button type="button" className="input-eye" onClick={() => setShowPassword(p => !p)} aria-label={showPassword ? "Hide password" : "Show password"}>
                         {showPassword ? <EyeOff size={18} strokeWidth={1.8} /> : <Eye size={18} strokeWidth={1.8} />}
                     </button>
                 </div>
             </div>
             <div className="form-group">
                 <div className="form-label-row">
-                    <label htmlFor="confirmPassword">Bevestig wachtwoord</label>
+                    <label htmlFor="confirmPassword">Confirm Password</label>
                     <FormError message={errors.confirmPassword} />
                 </div>
                 <div className="input-wrapper">
                     <input type={showConfirmPassword ? "text" : "password"} id="confirmPassword" name="confirmPassword" className={errors.confirmPassword ? "input-error" : "" } />
-                    <button type="button" className="input-eye" onClick={() => setShowConfirmPassword(p => !p)} aria-label={showConfirmPassword ? "Verberg wachtwoord" : "Toon wachtwoord"}>
+                    <button type="button" className="input-eye" onClick={() => setShowConfirmPassword(p => !p)} aria-label={showConfirmPassword ? "Hide password" : "Show password"}>
                         {showConfirmPassword ? <EyeOff size={18} strokeWidth={1.8} /> : <Eye size={18} strokeWidth={1.8} />}
                     </button>
                 </div>
             </div>
-            <Button type="submit" loading={isLoading}>Registreren</Button>
+            <Button type="submit" loading={isLoading}>Register</Button>
         </form>
     )
 }

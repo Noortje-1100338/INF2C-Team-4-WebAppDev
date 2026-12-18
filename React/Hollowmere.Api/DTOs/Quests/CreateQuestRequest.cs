@@ -4,9 +4,6 @@ namespace Hollowmere.Api.DTOs;
 
 public class CreateQuestRequest
 {
-    [Range(1, int.MaxValue)]
-    public int LeaderId { get; set; }
-
     [Required]
     public string Village { get; set; } = string.Empty;
 

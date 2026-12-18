@@ -10,6 +10,7 @@ public interface ILoanRepository
     Task<Loan?> GetActiveForGearAsync(int gearId);
     Task<bool> HasOverdueLoanAsync(int memberId, DateTime now);
     Task<int> CountLateReturnsSinceAsync(int memberId, DateTime since);
+    Task<List<Loan>> GetForGearAsync(int gearId);
     void Add(Loan loan);
     Task<int> SaveChangesAsync();
 }

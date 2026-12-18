@@ -40,12 +40,12 @@ export async function createLoan(request: CreateLoanRequest): Promise<Loan> {
     return res.json();
 }
 
-export async function returnLoan(id: number, conditionNote: string): Promise<Loan> {
+export async function returnLoan(id: number, conditionNote: string, condition: string): Promise<Loan> {
     const res = await fetch(`${API_BASE}/${id}/return`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ conditionNote }),
+        body: JSON.stringify({ conditionNote, condition }),
     });
     if (!res.ok) {
         const error = await res.json().catch(() => null);
@@ -57,5 +57,11 @@ export async function returnLoan(id: number, conditionNote: string): Promise<Loa
 export async function getLoanPolicy(): Promise<LoanPolicy> {
     const res = await fetch(`${API_BASE}/policy`, { credentials: 'include' });
     if (!res.ok) throw new Error(`Kon de lening policy niet ophalen: ${res.statusText}`);
+    return res.json();
+}
+
+export async function getLoansForGear(gearId: number): Promise<Loan[]> {
+    const res = await fetch(`${API_BASE}/gear/${gearId}`, { credentials: 'include'});
+    if (!res.ok) throw new Error('Kon de uitleen geschiedenis van dit item niet ophalen');
     return res.json();
 }

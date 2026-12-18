@@ -1,6 +1,7 @@
 import Button from "../ui/button/button";
 import { saveGearItem, type GearItem } from "../../services/gearRepository";
 import "./gearForm.css";
+import { gearKindLabels, gearConditionLabels } from "../../constants/gearLabels";
 import { useState } from "react";
 import useToast from "../../hooks/useToast";
 
@@ -38,11 +39,11 @@ function GearForm({ onCancel, onSaved }: GearFormProps) {
                 imageUrl
             });
             onSaved(saved);
-            showToast({ type: "success", title: "Uitrusting is toegevoegd"});
+            showToast({ type: "success", title: "Gear added"});
             form.reset();
             setImageUrl(undefined);
         } catch {
-            showToast({ type: "error", title: "Er is iets misgegaan", message: "Het opslaan van de uitrusting is mislukt. Probeer het opnieuw."});
+            showToast({ type: "error", title: "Something went wrong", message: "Saving the gear failed. Please try again."});
         } finally {
             setIsLoading(false);
         }
@@ -52,58 +53,53 @@ function GearForm({ onCancel, onSaved }: GearFormProps) {
     return (
         <form className="gear-form" onSubmit={handleSubmit}>
             <div className="form-group">
-                <label htmlFor="gearName">Naam</label>
-                <input type="text" id="gearName" name="name" placeholder="Naam van de uitrusting" required />
+                <label htmlFor="gearName">Name</label>
+                <input type="text" id="gearName" name="name" placeholder="Name of the gear" required />
             </div>
             <div className="form-group">
-                <label htmlFor="gearDescription">Beschrijving</label>
-                <textarea id="gearDescription" name="description" placeholder="Beschrijving van de uitrusting" required></textarea>
+                <label htmlFor="gearDescription">Description</label>
+                <textarea id="gearDescription" name="description" placeholder="Description of the gear" required></textarea>
             </div>
             <div className="form-group">
-                <label htmlFor="gearKind">Soort</label>
+                <label htmlFor="gearKind">Kind</label>
                 <select id="gearKind" name="kind" defaultValue="" required>
-                    <option value="">Kies een soort</option>
-                    <option value="rope">Touw</option>
-                    <option value="lantern">Lantaarn</option>
-                    <option value="sword">Zwaard</option>
-                    <option value="shield">Schild</option>
-                    <option value="crossbow">Kruisboog</option>
-                    <option value="lockpick">Sloten opener</option>
-                    <option value="beartrap">Beerval</option>
+                    <option value="">Choose a kind</option>
+                    {Object.entries(gearKindLabels).map(([value, label]) => (
+                        <option key={value} value={value}>{label}</option>
+                    ))}
                 </select>
             </div>
 
             <div className="form-group">
-                <label htmlFor="gearCondition">Toestand</label>
+                <label htmlFor="gearCondition">Condition</label>
                 <select id="gearCondition" name="condition" defaultValue="" required>
-                    <option value="">Kies een toestand</option>
-                    <option value="new">Nieuw</option>
-                    <option value="good">Goed</option>
-                    <option value="worn">Versleten</option>
-                    <option value="damaged">Beschadigd</option>
+                    <option value="">Choose a condition</option>
+                    {Object.entries(gearConditionLabels).map(([value, label]) => (
+                        <option key={value} value={value}>{label}</option>
+                    ))}
                 </select>
             </div>
 
             <div className="form-group">
-                <label htmlFor="gearImage">Afbeelding</label>
+                <label htmlFor="gearImage">Image</label>
                 <input type="file" id="gearImage" name="image" accept="image/*" onChange={handleImageChange} />
                 {imageUrl && <img src={imageUrl} alt="Preview" className="image-preview" />}
             </div>
 
             <fieldset className="checkbox-group">
-                <legend>Eigenschappen</legend>
+                <legend>Properties</legend>
 
                 <label className="checkbox-option" htmlFor="gearDangerous">
                     <input type="checkbox" id="gearDangerous" name="dangerous" />
-                    Gevaarlijke uitruting
+                    Dangerous gear
                 </label>
                 <p className="form-help">
-                    Gevaarlijke uitrusting kan je alleen aan ervaren leden uitgeleend worden.
+                    Dangerous gear can only be lent to trained members.
                 </p>
             </fieldset>
             <div className="modal-actions">
-                <Button type="submit" loading={isLoading}>Opslaan</Button>
-                <Button type ="button" variant="secondary" onClick={onCancel}>Annuleren</Button>
+                <Button type="submit" loading={isLoading}>Save</Button>
+                <Button type ="button" variant="secondary" onClick={onCancel}>Cancel</Button>
             </div>
         </form>
     )

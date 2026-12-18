@@ -15,11 +15,15 @@ export interface QuestRequest {
   id: number;
   memberId: number;
   confirmed: boolean;
+  memberName: string;
+  memberTrained: boolean;
 }
 
 export interface Quest {
   id: number;
   leaderId: number;
+  leaderName: string;
+  leaderTrained: boolean;
   village: string;
   areaDescription: string;
   creatureId: number | null;
@@ -66,117 +70,113 @@ export const questCreatures: QuestCreature[] = [
 ];
 
 export async function fetchQuests(): Promise<Quest[]> {
-  const response = await fetch("/api/quest");
+  const response = await fetch("/api/quest", { credentials: "include" });
   if (!response.ok) {
     throw new Error("Failed to fetch quests");
   }
   return response.json() as Promise<Quest[]>;
 }
 
-const storageKey = "quests";
-
-function dateFromNow(daysFromNow: number): string {
-  const date = new Date();
-  date.setDate(date.getDate() + daysFromNow);
-  return [
-    date.getFullYear(),
-    String(date.getMonth() + 1).padStart(2, "0"),
-    String(date.getDate()).padStart(2, "0"),
-  ].join("-");
+export async function createQuest(quest: QuestDetails): Promise<Quest> {
+  const response = await fetch("/api/quest", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify(quest),
+  });
+  if (!response.ok) {
+    throw new Error("Failed to create quest");
+  }
+  return response.json() as Promise<Quest>;
 }
 
-function getExampleQuests(): Quest[] {
-  return [
-    {
-      id: 1,
-      leaderId: 7,
-      village: "Oak",
-      areaDescription: "Zoek de zombie bij het moeras.",
-      creatureId: 1,
-      departureDate: dateFromNow(5),
-      durationDays: 2,
-      partySize: 4,
-      cancelled: false,
-      requests: [
-        { id: 1, memberId: 12, confirmed: true },
-        { id: 2, memberId: 9, confirmed: false },
-      ],
-    },
-    {
-      id: 2,
-      leaderId: 3,
-      village: "Spruce",
-      areaDescription: "Zoek de kist in de grot.",
-      creatureId: null,
-      departureDate: dateFromNow(10),
-      durationDays: 3,
-      partySize: 5,
-      cancelled: false,
-      requests: [{ id: 3, memberId: 1, confirmed: false }],
-    },
-  ];
+export async function updateQuest(
+  id: number,
+  quest: QuestDetails,
+): Promise<Quest> {
+  const response = await fetch(`/api/quest/${id}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify(quest),
+  });
+  if (!response.ok) {
+    throw new Error("Failed to update quest");
+  }
+  return response.json() as Promise<Quest>;
 }
 
-function isQuest(value: unknown): value is Quest {
-  if (typeof value !== "object" || value === null) return false;
-  const quest = value as Partial<Quest>;
-  return (
-    typeof quest.id === "number" &&
-    typeof quest.leaderId === "number" &&
-    typeof quest.village === "string" &&
-    typeof quest.areaDescription === "string" &&
-    (typeof quest.creatureId === "number" || quest.creatureId === null) &&
-    typeof quest.departureDate === "string" &&
-    typeof quest.durationDays === "number" &&
-    typeof quest.partySize === "number" &&
-    typeof quest.cancelled === "boolean" &&
-    Array.isArray(quest.requests) &&
-    quest.requests.every(
-      (request) =>
-        typeof request.id === "number" &&
-        typeof request.memberId === "number" &&
-        typeof request.confirmed === "boolean",
-    )
+export async function deleteQuest(id: number): Promise<void> {
+  const response = await fetch(`/api/quest/${id}`, {
+    method: "DELETE",
+    credentials: "include",
+  });
+  if (!response.ok) {
+    throw new Error("Failed to delete quest");
+  }
+}
+
+async function updateQuestAction(
+  url: string,
+  options: RequestInit,
+): Promise<Quest> {
+  const response = await fetch(url, {
+    ...options,
+    credentials: "include",
+  });
+  if (!response.ok) {
+    const body = await response.text();
+    let message = body;
+    try {
+      const payload: unknown = JSON.parse(body);
+      if (typeof payload === "string") {
+        message = payload;
+      } else if (
+        typeof payload === "object" &&
+        payload !== null &&
+        "message" in payload &&
+        typeof payload.message === "string"
+      ) {
+        message = payload.message;
+      } else if (
+        typeof payload === "object" &&
+        payload !== null &&
+        "title" in payload &&
+        typeof payload.title === "string"
+      ) {
+        message = payload.title;
+      }
+    } catch {}
+    throw new Error(message || `Request failed (${response.status}).`);
+  }
+  return response.json() as Promise<Quest>;
+}
+
+export function requestQuestPlace(id: number): Promise<Quest> {
+  return updateQuestAction(`/api/quest/${id}/requests`, { method: "POST" });
+}
+
+export function confirmQuestRequest(
+  questId: number,
+  requestId: number,
+): Promise<Quest> {
+  return updateQuestAction(
+    `/api/quest/${questId}/requests/${requestId}/confirm`,
+    { method: "POST" },
   );
 }
 
-export function getQuests(): Quest[] {
-  const storedQuests = localStorage.getItem(storageKey);
-  if (storedQuests === null) return getExampleQuests();
-
-  const parsed: unknown = JSON.parse(storedQuests);
-  if (!Array.isArray(parsed) || !parsed.every(isQuest)) {
-    throw new Error("De opgeslagen questgegevens zijn ongeldig.");
-  }
-
-  const exampleQuests = getExampleQuests();
-  let updatedExamples = false;
-  const quests = parsed.map((quest) => {
-    const example = exampleQuests.find(({ id }) => id === quest.id);
-    if (!example) return quest;
-
-    const updatedQuest = {
-      ...quest,
-      village: example.village,
-      areaDescription: example.areaDescription,
-      creatureId: example.creatureId,
-    };
-    if (
-      quest.village !== updatedQuest.village ||
-      quest.areaDescription !== updatedQuest.areaDescription ||
-      quest.creatureId !== updatedQuest.creatureId
-    ) {
-      updatedExamples = true;
-    }
-    return updatedQuest;
-  });
-
-  if (updatedExamples) {
-    localStorage.setItem(storageKey, JSON.stringify(quests));
-  }
-  return quests;
+export function cancelQuest(id: number): Promise<Quest> {
+  return updateQuestAction(`/api/quest/${id}/cancel`, { method: "PUT" });
 }
 
-export function saveQuests(quests: Quest[]): void {
-  localStorage.setItem(storageKey, JSON.stringify(quests));
+export function transferQuestLeadership(
+  questId: number,
+  newLeaderId: number,
+): Promise<Quest> {
+  return updateQuestAction(`/api/quest/${questId}/transfer`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ newLeaderId }),
+  });
 }
