@@ -23,7 +23,7 @@ public class AuthController : ControllerBase
         {
             var result = await _authService.Register(request);
             SetAuthCookie(result.Token);
-            return Ok(new AuthResponse { Id = result.Id, Name = result.Name, Trained = result.Trained, Quartermaster = result.Quartermaster });
+            return Ok(new AuthResponse { Id = result.Id, Name = result.Name, Email = result.Email, Trained = result.Trained, Quartermaster = result.Quartermaster });
         }
         catch (InvalidOperationException ex)
         {
@@ -38,7 +38,7 @@ public class AuthController : ControllerBase
         {
             var result = await _authService.Login(request);
             SetAuthCookie(result.Token);
-            return Ok(new AuthResponse {Id = result.Id, Name = result.Name, Trained = result.Trained, Quartermaster = result.Quartermaster });
+            return Ok(new AuthResponse {Id = result.Id, Name = result.Name, Email = result.Email, Trained = result.Trained, Quartermaster = result.Quartermaster });
         }
         catch (UnauthorizedAccessException ex)
         {

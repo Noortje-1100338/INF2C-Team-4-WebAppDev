@@ -6,6 +6,8 @@ public class QuestResponse
 {
   public int Id { get; set; }
   public int LeaderId { get; set; }
+  public string LeaderName { get; set; } = string.Empty;
+  public bool LeaderTrained { get; set; }
   public string Village { get; set; } = string.Empty;
   public string AreaDescription { get; set; } = string.Empty;
   public int? CreatureId { get; set; }
@@ -19,6 +21,8 @@ public class QuestResponse
   {
     Id = quest.Id,
     LeaderId = quest.LeaderId,
+    LeaderName = quest.Leader.Name,
+    LeaderTrained = quest.Leader.Trained,
     Village = quest.Village,
     AreaDescription = quest.AreaDescription,
     CreatureId = quest.CreatureId,
@@ -31,7 +35,9 @@ public class QuestResponse
       {
         Id = request.Id,
         MemberId = request.MemberId,
-        Confirmed = request.Confirmed
+        Confirmed = request.Confirmed,
+        MemberName = request.Member.Name,
+        MemberTrained = request.Member.Trained
       })
       .ToList()
   };
@@ -42,4 +48,6 @@ public class QuestRequestResponse
   public int Id { get; set; }
   public int MemberId { get; set; }
   public bool Confirmed { get; set; }
+  public string MemberName { get; set; } = string.Empty;
+  public bool MemberTrained { get; set; }
 }

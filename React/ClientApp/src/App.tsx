@@ -22,6 +22,7 @@ import GearDetailPage from "./pages/detailGear/gearDetailPage";
 import { ToastProvider } from "./context/toastContext";
 import { useNavigate, Navigate } from "react-router";
 import { LogOut } from "lucide-react";
+import ProfilePage from "./pages/profilePage";
 
 const navItems = [
   { to: "/", label: "Home", icon: Home },
@@ -121,6 +122,7 @@ function AppLayout() {
           <Route path="/archive" element={<ArchivePage />} />
           <Route path="/archive/:reportId" element={<ReportDetailsPage />} />
           <Route path="/armory/:id" element={<GearDetailPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
         </Routes>
       </main>
     </div>

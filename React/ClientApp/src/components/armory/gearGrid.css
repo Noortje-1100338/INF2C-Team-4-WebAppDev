@@ -75,5 +75,45 @@
     text-align: left;
 }
 .gear-grid-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 4rem 2rem;
+    border: 1px dashed var(--color-border);
+    border-radius: 6px;
+    text-align: center;
+}
+
+.gear-grid-empty h2 {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 400;
+}
+
+.gear-grid-empty p {
+    margin: 0;
     color: var(--color-text-muted);
 }
+
+.gear-grid-empty-action {
+    margin-top: 1rem;
+    padding: 0.6rem 1.2rem;
+    background: none;
+    border: 1px solid var(--color-primary);
+    border-radius: 4px;
+    color: var(--color-primary);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background-color 150ms ease, color 150ms ease;
+}
+
+.gear-grid-empty-action:hover {
+    background-color: var(--color-primary);
+    color: var(--color-surface);
+}
+
