@@ -23,6 +23,7 @@ public class LoanRepository : ILoanRepository
     public async Task<Loan?> GetByIdAsync(int id) => await LoansWithDetails().FirstOrDefaultAsync(l => l.Id == id);
 
     public async Task<List<Loan>> GetActiveAsync() => await LoansWithDetails().Where(l => l.ReturnedAt == null).ToListAsync();
+    public async Task<List<Loan>> GetActiveForMemberAsync(int memberId) => await LoansWithDetails().Where(l => l.MemberId == memberId && l.ReturnedAt == null).OrderBy(l => l.DueDate).ToListAsync();
 
     public async Task<Loan?> GetActiveForGearAsync(int gearId) => await LoansWithDetails().FirstOrDefaultAsync(l => l.GearId == gearId && l.ReturnedAt == null);
     public async Task<List<Loan>> GetForGearAsync(int gearId) => await LoansWithDetails().Where(l => l.GearId == gearId).OrderByDescending(l => l.StartDate).ToListAsync();

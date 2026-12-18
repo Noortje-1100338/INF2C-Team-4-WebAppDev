@@ -2,6 +2,7 @@ export interface Loan {
     id: number;
     gearId: number;
     gearName: string;
+    gearImageUrl: string | null;
     memberId: number;
     memberName: string;
     startDate: string;
@@ -63,5 +64,11 @@ export async function getLoanPolicy(): Promise<LoanPolicy> {
 export async function getLoansForGear(gearId: number): Promise<Loan[]> {
     const res = await fetch(`${API_BASE}/gear/${gearId}`, { credentials: 'include'});
     if (!res.ok) throw new Error('Kon de uitleen geschiedenis van dit item niet ophalen');
+    return res.json();
+}
+
+export async function getMyLoans(): Promise<Loan[]> {
+    const res = await fetch(`${API_BASE}/mine`, { credentials: 'include' });
+    if (!res.ok) throw new Error(`Failed to fetch your loans: ${res.statusText}`);
     return res.json();
 }

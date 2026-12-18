@@ -26,6 +26,12 @@ public class LoanService : ILoanService
         return loans.Select(ToResponse);
     }
 
+    public async Task<IEnumerable<LoanResponse>> GetMineAsync(int memberId)
+    {
+        var loans = await _loans.GetActiveForMemberAsync(memberId);
+        return loans.Select(ToResponse);
+    }
+
     public async Task<IEnumerable<LoanResponse>> GetForGearAsync(int gearId)
     {
         var loans = await _loans.GetForGearAsync(gearId);
@@ -105,6 +111,7 @@ public class LoanService : ILoanService
         Id = loan.Id,
         GearId = loan.GearId,
         GearName = loan.Gear.Name,
+        GearImageUrl = string.IsNullOrEmpty(loan.Gear.ImageUrl) ? null : loan.Gear.ImageUrl,
         MemberId = loan.MemberId,
         MemberName = loan.Member.Name,
         StartDate = loan.StartDate,
