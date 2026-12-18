@@ -15,11 +15,15 @@ export interface QuestRequest {
   id: number;
   memberId: number;
   confirmed: boolean;
+  memberName: string;
+  memberTrained: boolean;
 }
 
 export interface Quest {
   id: number;
   leaderId: number;
+  leaderName: string;
+  leaderTrained: boolean;
   village: string;
   areaDescription: string;
   creatureId: number | null;

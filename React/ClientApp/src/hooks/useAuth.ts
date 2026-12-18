@@ -1,6 +1,7 @@
 export interface AuthUser {
     id: number;
     name: string;
+    email: string;
     trained: boolean;
     quartermaster: boolean;
 }

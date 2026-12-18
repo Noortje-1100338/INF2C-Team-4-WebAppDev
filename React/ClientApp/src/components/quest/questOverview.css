@@ -360,6 +360,15 @@
   font: inherit;
 }
 
+.quest-transfer-feedback {
+  margin-top: 0.4rem;
+  color: var(--color-success);
+}
+
+.quest-transfer-feedback.error {
+  color: var(--color-danger);
+}
+
 .quest-empty {
   margin-top: 1rem;
   color: var(--color-text-muted);

@@ -15,6 +15,7 @@ import {
   Trees,
   BookOpen,
   Bug,
+  UserRound,
   ChevronLeft,
   ChevronRight,
   X,
@@ -23,6 +24,7 @@ import GearDetailPage from "./pages/detailGear/gearDetailPage";
 import { ToastProvider } from "./context/toastContext";
 import { useNavigate, Navigate } from "react-router";
 import { LogOut } from "lucide-react";
+import ProfilePage from "./pages/profilePage";
 
 const navItems = [
   { to: "/", label: "Home", icon: Home },
@@ -31,6 +33,7 @@ const navItems = [
   { to: "/archive", label: "Archive", icon: Trees },
   { to: "/gear", label: "Gear", icon: BookOpen },
   { to: "/bugs", label: "Bugs", icon: Bug },
+  { to: "/profile", label: "Profile", icon: UserRound },
 ];
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -123,6 +126,7 @@ function AppLayout() {
           <Route path="/archive" element={<ArchivePage />} />
           <Route path="/archive/:reportId" element={<ReportDetailsPage />} />
           <Route path="/armory/:id" element={<GearDetailPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
         </Routes>
       </main>
     </div>

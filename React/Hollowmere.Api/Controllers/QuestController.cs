@@ -21,7 +21,9 @@ public class QuestController : BaseController
   public async Task<IActionResult> GetQuests()
   {
     var quests = await Context.Quests
+      .Include(quest => quest.Leader)
       .Include(quest => quest.Requests)
+      .ThenInclude(request => request.Member)
       .ToListAsync();
     return Ok(quests.Select(QuestResponse.FromEntity));
   }
@@ -30,7 +32,9 @@ public class QuestController : BaseController
   public async Task<ActionResult> GetQuest(int id)
   {
     var quest = await Context.Quests
+      .Include(quest => quest.Leader)
       .Include(quest => quest.Requests)
+      .ThenInclude(request => request.Member)
       .FirstOrDefaultAsync(quest => quest.Id == id);
 
     if (quest == null)
@@ -74,6 +78,7 @@ public class QuestController : BaseController
     var quest = new Quest
     {
       LeaderId = leaderId,
+      Leader = leader,
       Village = request.Village,
       AreaDescription = request.AreaDescription,
       CreatureId = request.CreatureId,
@@ -97,7 +102,9 @@ public class QuestController : BaseController
     int id, CreateQuestRequest request)
   {
     var quest = await Context.Quests
+    .Include(item => item.Leader)
     .Include(item => item.Requests)
+    .ThenInclude(request => request.Member)
     .FirstOrDefaultAsync(item => item.Id == id);
     if (quest == null)
     {
@@ -176,7 +183,9 @@ public class QuestController : BaseController
   public async Task<ActionResult<QuestResponse>> RequestPlace(int id)
   {
     var quest = await Context.Quests
+      .Include(item => item.Leader)
       .Include(item => item.Requests)
+      .ThenInclude(request => request.Member)
       .FirstOrDefaultAsync(item => item.Id == id);
     if (quest == null)
     {
@@ -197,7 +206,13 @@ public class QuestController : BaseController
       return Conflict("You have already requested a place.");
     }
 
-    quest.Requests.Add(new QuestRequest { MemberId = memberId });
+    var member = await Context.Members.FindAsync(memberId);
+    if (member == null)
+    {
+      return BadRequest("The requesting member does not exist.");
+    }
+
+    quest.Requests.Add(new QuestRequest { MemberId = memberId, Member = member });
     await Context.SaveChangesAsync();
 
     return Ok(QuestResponse.FromEntity(quest));
@@ -207,7 +222,9 @@ public class QuestController : BaseController
   public async Task<ActionResult<QuestResponse>> ConfirmRequest(int id, int requestId)
   {
     var quest = await Context.Quests
+      .Include(item => item.Leader)
       .Include(item => item.Requests)
+      .ThenInclude(request => request.Member)
       .Include(item => item.Creature)
       .FirstOrDefaultAsync(item => item.Id == id);
     if (quest == null)
@@ -257,7 +274,9 @@ public class QuestController : BaseController
   public async Task<ActionResult<QuestResponse>> CancelQuest(int id)
   {
     var quest = await Context.Quests
+      .Include(item => item.Leader)
       .Include(item => item.Requests)
+      .ThenInclude(request => request.Member)
       .FirstOrDefaultAsync(item => item.Id == id);
     if (quest == null)
     {
@@ -283,7 +302,9 @@ public class QuestController : BaseController
     int id, TransferQuestLeadershipRequest request)
   {
     var quest = await Context.Quests
+      .Include(item => item.Leader)
       .Include(item => item.Requests)
+      .ThenInclude(request => request.Member)
       .Include(item => item.Creature)
       .FirstOrDefaultAsync(item => item.Id == id);
     if (quest == null)
@@ -322,8 +343,16 @@ public class QuestController : BaseController
       return BadRequest("Only a trained member can lead a dangerous quest.");
     }
 
+    var currentLeader = await Context.Members.FindAsync(memberId);
+    if (currentLeader == null)
+    {
+      return BadRequest("The current leader does not exist.");
+    }
+
     confirmedRequest.MemberId = memberId;
+    confirmedRequest.Member = currentLeader;
     quest.LeaderId = newLeader.Id;
+    quest.Leader = newLeader;
     await Context.SaveChangesAsync();
 
     return Ok(QuestResponse.FromEntity(quest));
