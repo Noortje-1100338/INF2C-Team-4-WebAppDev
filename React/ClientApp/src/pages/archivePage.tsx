@@ -16,6 +16,8 @@ import {
   fileReport,
   type NewReport,
 } from "../services/reportRepository"
+import { hasActiveReportFilters } from "../components/archive/reportFilters"
+import { filter } from "framer-motion/client"
 
 function ArchivePage() {
   const [isOpen, setIsOpen] = useState(false);
@@ -100,11 +102,11 @@ function ArchivePage() {
     }
   }
 
-  if (loading) {
+  if (loading && reports === null) {
     return <p> Rapporten laden...</p>;
   }
 
-  if (error) {
+  if (error && reports === null) {
     return <p>{error}</p>
   }
 
@@ -120,6 +122,16 @@ function ArchivePage() {
           Add Report
         </Button>
       </header>
+
+      <ReportsFilters
+        filters={filters}
+        onChange={setFilters}
+        regions={regions ?? []}
+        creatures={creatures ?? []}
+        resultCount={visibleReports.length}
+      />
+
+      {error && <p className="archive-error">{error}</p>}
 
       {saveError && !isOpen && <p className="archive-error">{saveError}</p>}
 
@@ -158,6 +170,12 @@ function ArchivePage() {
         </div>
       </Modal>
 
+      {visibleReports.length === 0 && (
+        <p className="archive-empty">
+          {hasActiveReportFilters(filters) > "No reports match these filters." : "No reports yet."}
+        </p>
+      )}
+
       <div className="reports">
         {(reports ?? []).map((report) => {
           const isMine = report.writerId === user?.id;
@@ -184,7 +202,7 @@ function ArchivePage() {
                     aria-label="Edit Report"
                     title="Edit"
                   >
-                      <Pencil size={18} strokeWidth={1.8} />
+                      <Pencil size={15} strokeWidth={1.8} />
                     </button>
                     <button
                       type="button"
@@ -223,7 +241,7 @@ function ArchivePage() {
           );
         })}
     </div>
-    </main >
+    </main>
   );
 }
 

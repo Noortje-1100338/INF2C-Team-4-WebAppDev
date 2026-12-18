@@ -62,14 +62,14 @@ async function errorFrom(res: Response, fallback: string): Promise<Error> {
 export async function getReports(filters: ReportFilters = {}): Promise<Report[]> {
     const params = new URLSearchParams();
     if (filters.search?.trim()) params.set('search', filters.search.trim());
-    if (filters.regionId) params.set('regionId'), String(filters.regionId);
+    if (filters.regionId) params.set('regionId', String(filters.regionId));
     if (filters.creatureId) params.set('creatureId', String(filters.creatureId));
     if (filters.status) params.set('status', filters.status);
 
     const query = params.toString();
     const url = query ? `${API_BASE}?${query}` : API_BASE;
     
-    const res = await fetch(API_BASE, { credentials: 'include' });
+    const res = await fetch(url, { credentials: 'include' });
     if (!res.ok) throw await errorFrom(res, 'Rapporten ophalen mislukt');
     const raw: ReportResponse[] = await res.json();
     return raw.map(toReport);
