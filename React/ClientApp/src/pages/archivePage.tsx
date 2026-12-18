@@ -55,7 +55,7 @@ function ArchivePage() {
       if (editingReport) {
         const updated = await updateReport(editingReport.id, values);
         setReports((reports ?? []).map((report) =>
-        report.id === updated.id ? updated : report 
+          report.id === updated.id ? updated : report
         ));
       } else {
         const created = await createReport(values);
@@ -138,7 +138,7 @@ function ArchivePage() {
         />
       </Modal>
 
-      <Modal 
+      <Modal
         isOpen={deletingReport !== null}
         onClose={() => setDeletingReport(null)}
         eyebrow="Archive"
@@ -165,8 +165,9 @@ function ArchivePage() {
 
           return (
             <div className="report-card" key={report.id}>
-              <h3>
-                <Link
+              <div className="report-card-header">
+                <h3>
+                  <Link
                   to={`/archive/${report.id}`}
                   className="report-card-link"
                 >
@@ -174,51 +175,55 @@ function ArchivePage() {
                 </Link>
               </h3>
 
-              <div className="report-card-details">
-                <p>Written by: {isMine ? "You" : report.writtenBy}</p>
-                <p>Region: {report.region}</p>
-                <p>Departure: {report.departureDate}</p>
-              </div>
-
-              <div className="report-card-footer">
-                <span className={`report-status report-status-${report.status}`}>
-                  {report.status}
-                </span>
-
               {canChange && (
                 <div className="report-card-actions">
                   <button
                     type="button"
                     className="report-icon-button"
                     onClick={() => openEditModal(report)}
-                    aria-label="Rapport bewerken"
-                    title="Bewerken"
+                    aria-label="Edit Report"
+                    title="Edit"
                   >
-                    <Pencil size={18} strokeWidth={1.8} />
+                      <Pencil size={18} strokeWidth={1.8} />
                     </button>
                     <button
                       type="button"
                       className="report-icon-button report-icon-button--danger"
                       onClick={() => setDeletingReport(report)}
-                      aria-label="Rapport verwijderen"
-                      title="Verwijderen"
+                      aria-label="Delete Report"
+                      title="Delete"
                     >
                       <Trash2 size={18} strokeWidth={1.8} />
-                      </button>
-                      <Button
-                      className="file-report-button"
-                      onClick={() => handleFileReport(report.id)}
-                    >
-                      File Report
-                    </Button>
+                    </button>
                 </div>
               )}
+            </div>
+
+            <div className="report-card-details">
+              <p>Written by: {isMine ? "You" : report.writtenBy}</p>
+              <p>Region: {report.region}</p>
+              <p>Departure: {report.departureDate}</p>
+            </div>
+
+            <div className="report-card-footer">
+              <span className={`report-status report-status-${report.status}`}>
+                {report.status}
+              </span>
+              
+              {canChange && (
+                <Button
+                className="file-report-button"
+                onClick={() => handleFileReport(report.id)}
+              >
+                File report
+              </Button>
+            )}
               </div>
             </div>
           );
         })}
-      </div>
-    </main>
+    </div>
+    </main >
   );
 }
 
