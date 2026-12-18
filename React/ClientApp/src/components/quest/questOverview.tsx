@@ -342,7 +342,7 @@ function QuestOverview({
 }: QuestOverviewProps) {
   const [questFilter, setQuestFilter] = useState<QuestOwnerFilter>("all");
   const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
-  const [dateFilter, setDateFilter] = useState<DateFilter>("all");
+  const [dateFilter, setDateFilter] = useState<DateFilter>("upcoming");
   const [dateSortOrder, setDateSortOrder] =
     useState<DateSortOrder>("soonest");
   const today = getToday();
@@ -369,15 +369,25 @@ function QuestOverview({
         first.id - second.id
       );
     });
+  const heading =
+    dateFilter === "upcoming"
+      ? questFilter === "mine"
+        ? "My upcoming quests"
+        : "Upcoming quests"
+      : dateFilter === "past"
+        ? questFilter === "mine"
+          ? "My past quests"
+          : "Past quests"
+        : questFilter === "mine"
+          ? "My quests"
+          : "All quests";
 
   return (
     <section className="quest-overview" aria-labelledby="quest-overview-title">
       <div className="quest-overview-heading">
         <div>
           <p className="modal-eyebrow">Quest board</p>
-          <h2 id="quest-overview-title">
-            {questFilter === "mine" ? "My quests" : "All quests"}
-          </h2>
+          <h2 id="quest-overview-title">{heading}</h2>
         </div>
       </div>
 
